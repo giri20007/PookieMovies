@@ -595,17 +595,22 @@ export async function fetchCinemaSections(seedStr?: string): Promise<CinemaSecti
     const skipTopSeries = randomSkip(8, rng);
     const skipGenre = randomSkip(8, rng);
 
-    // Parallel fast initial render across Trending, New, Top 10, Series, Animation, Anime & TV Cartoons
+    // Parallel fast initial render across Trending, New, Top 10, Series, Animation, Anime & TV Cartoons.
+    // Fetch a second page for latest_movies and top_movies so cross-row dedupe never starves New Movies.
     const [
       freshMovies,
+      freshMoviesPage2,
       spotlightMovies,
+      spotlightMoviesPage2,
       topSeries,
       genreItems,
       animMovies,
       animSeries,
     ] = await Promise.all([
       fetchStremioCatalogRaw({ type: "movie", id: "latest_movies", skip: 0 }),
+      fetchStremioCatalogRaw({ type: "movie", id: "latest_movies", skip: 20 }),
       fetchStremioCatalogRaw({ type: "movie", id: "top_movies", skip: 0 }),
+      fetchStremioCatalogRaw({ type: "movie", id: "top_movies", skip: 20 }),
       fetchStremioCatalogRaw({ type: "series", id: "top_series", skip: skipTopSeries }),
       fetchStremioCatalogRaw({
         type: "movie",
@@ -628,6 +633,10 @@ export async function fetchCinemaSections(seedStr?: string): Promise<CinemaSecti
         skip: 0,
       }),
     ]);
+
+    const combinedFresh = dedupeMovies([...freshMovies, ...freshMoviesPage2]);
+    const combinedSpotlight = dedupeMovies([...spotlightMovies, ...spotlightMoviesPage2]);
+    const combinedMovies = dedupeMovies([...combinedFresh, ...combinedSpotlight]);
 
     const animeList = shuffleArray(
       [...animSeries, ...animMovies].filter((m) => isAnimeItem(m)),
@@ -666,21 +675,22 @@ export async function fetchCinemaSections(seedStr?: string): Promise<CinemaSecti
       list.forEach((m) => usedIds.add(movieKey(m)));
 
     const top10 = takeHonestRow(
-      sortTop10([...spotlightMovies, ...freshMovies]),
+      sortTop10(combinedMovies),
       usedIds,
       10
     );
     markUsed(top10);
 
     const trending = takeHonestRow(
-      sortTrending([...spotlightMovies, ...freshMovies], currentYear),
+      sortTrending(combinedMovies, currentYear),
       usedIds,
       15
     );
     markUsed(trending);
 
+    // Pull from full fresh + spotlight pools (plus genre fallback if needed) so New Movies stays full without repeats
     const newMovies = takeHonestRow(
-      sortNewMovies([...freshMovies, ...spotlightMovies], currentYear),
+      sortNewMovies([...combinedMovies, ...genreItems], currentYear),
       usedIds,
       15
     );

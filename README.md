@@ -8,7 +8,7 @@
 
   <p>
     <a href="https://github.com/giri20007/PookieMovies/releases/latest/download/PookieMovies.apk">
-      <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.0.0_(5.2_MB)-ff4d7c?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
+      <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.0.1_(5.2_MB)-ff4d7c?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
     </a>
     <a href="https://github.com/giri20007/PookieMovies/releases/latest">
       <img src="https://img.shields.io/github/v/release/giri20007/PookieMovies?style=for-the-badge&color=1d0b13&label=LATEST_RELEASE" alt="Latest Release" />

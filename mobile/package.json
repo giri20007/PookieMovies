@@ -1,6 +1,6 @@
 {
   "name": "pookiemovies-mobile",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Capacitor Android wrapper for PookieMovies (https://pookiemovies.vercel.app)",
   "scripts": {
