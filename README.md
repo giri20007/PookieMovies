@@ -62,7 +62,18 @@ npm start        # Serve production build
 ## Deployment & Android APK
 
 1. **Web App (Vercel):** Connect this repo to Vercel, configure the variables from `.env.example` in Project Settings → Environment Variables, and deploy.
-2. **Android APK:** Because this app relies on server-side API routes (`src/app/api/*`), wrap your deployed HTTPS URL using **Capacitor** (`server.url`) or **Bubblewrap / TWA** instead of static export (`output: 'export'`). Signed release APKs can be distributed through **GitHub Releases**.
+2. **Android APK (`mobile/` — Capacitor 6):**
+   * The Android wrapper lives in `mobile/` so Vercel stays pure Next.js with zero extra build overhead.
+   * It loads `https://pookiemovies.vercel.app` over HTTPS (`usesCleartextTraffic="false"`), includes custom **PkM** launcher/splash icons, back-button history navigation, Picture-in-Picture support, and an offline retry screen.
+   * **Automated GitHub Actions build:**
+     * Go to **Actions → Build Android APK → Run workflow** to build and download `PookieMovies-apk` directly from GitHub.
+     * Push a version tag (e.g., `git tag v1.0.0 && git push origin v1.0.0`) to automatically attach `PookieMovies.apk` to a **GitHub Release**.
+     * Optional release signing: add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` under **Settings → Secrets and variables → Actions** (without them, the workflow outputs a debug-signed APK).
+   * **Regenerate icons:** Replace `public/pkm-logo.png` and run `python3 mobile/scripts/gen_icons.py`.
+
+## Project Note on Google Sign-In in WebView
+
+Android WebView restricts standard Google OAuth popups in embedded apps. Use Email OTP sign-in inside the APK, or configure a native Google Sign-In plugin / Chrome Custom Tab flow if you want native Google login inside Android.
 
 ## License
 

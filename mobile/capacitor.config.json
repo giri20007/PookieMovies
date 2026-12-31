@@ -1,0 +1,34 @@
+{
+  "appId": "com.pookiemovies.app",
+  "appName": "PookieMovies",
+  "webDir": "www",
+  "server": {
+    "url": "https://pookiemovies.vercel.app",
+    "cleartext": false,
+    "errorPath": "index.html",
+    "allowNavigation": [
+      "pookiemovies.vercel.app"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#1d0b13"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1600,
+      "launchAutoHide": true,
+      "backgroundColor": "#1d0b13",
+      "showSpinner": false,
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_INSIDE"
+    },
+    "StatusBar": {
+      "backgroundColor": "#f7dce6",
+      "style": "LIGHT",
+      "overlaysWebView": false
+    }
+  }
+}

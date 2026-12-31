@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>PookieMovies</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #1c0d14;
+        color: #f7dce6;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        text-align: center;
+        padding: 24px;
+      }
+      .brand {
+        font-size: 40px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-bottom: 10px;
+      }
+      .brand span {
+        color: #ff4d7c;
+      }
+      p {
+        margin: 0 0 22px;
+        max-width: 300px;
+        line-height: 1.5;
+        font-size: 14px;
+        color: #e4bfc9;
+      }
+      button {
+        border: none;
+        border-radius: 999px;
+        background: #ff4d7c;
+        color: #fffafc;
+        padding: 12px 26px;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:active {
+        opacity: 0.85;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand">Pk<span>M</span></div>
+    <p>Couldn't connect to PookieMovies. Check your internet connection and try again.</p>
+    <button onclick="window.location.href='https://pookiemovies.vercel.app'">Retry</button>
+  </body>
+</html>
