@@ -51,8 +51,8 @@ jobs:
           with sync_playwright() as p:
               browser = p.chromium.launch(headless=True)
 
-              # 1. Desktop (1440x900)
-              ctx_d = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1.5)
+              # 1. Tablet / Landscape (1440x900)
+              ctx_d = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1.5, user_agent="Mozilla/5.0 PookieMoviesApp/1.0")
               page = ctx_d.new_page()
               page.goto(BASE, wait_until="domcontentloaded", timeout=45000)
               wait_settled(page, 4.0)
@@ -120,7 +120,7 @@ jobs:
               ctx_d.close()
 
               # 2. Mobile APK-like viewport (390x844)
-              ctx_m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+              ctx_m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (Linux; Android 14) PookieMoviesApp/1.0")
               mp = ctx_m.new_page()
               mp.goto(BASE, wait_until="domcontentloaded", timeout=45000)
               wait_settled(mp, 4.0)

@@ -2,6 +2,7 @@
   "appId": "com.pookiemovies.app",
   "appName": "PookieMovies",
   "webDir": "www",
+  "appendUserAgent": "PookieMoviesApp/1.0",
   "server": {
     "url": "https://pookiemovies.vercel.app",
     "cleartext": false,
