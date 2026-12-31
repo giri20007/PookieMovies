@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 390" width="100%" height="390" role="img" aria-label="PookieMovies Architecture Diagram">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14070d"/>
+      <stop offset="100%" stop-color="#240e19"/>
+    </linearGradient>
+    <linearGradient id="nodePink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff4d7c" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ff4d7c" stop-opacity="0.06"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#ff4d7c" fill-opacity="0.8"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="390" rx="20" fill="url(#archBg)" stroke="#f7dce6" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <text x="550" y="38" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#ff8fb0" letter-spacing="2">SYSTEM ARCHITECTURE</text>
+
+  <!-- Connectors -->
+  <g stroke="#ff4d7c" stroke-opacity="0.45" stroke-width="2" fill="none" stroke-dasharray="6 6">
+    <!-- Clients -> Next.js -->
+    <path d="M 240 130 C 310 130, 315 195, 382 195" marker-end="url(#arrow)"/>
+    <path d="M 240 265 C 310 265, 315 210, 382 210" marker-end="url(#arrow)"/>
+    <!-- Next.js -> Services -->
+    <path d="M 702 155 C 760 155, 765 92, 818 92" marker-end="url(#arrow)"/>
+    <path d="M 702 185 C 760 185, 765 162, 818 162" marker-end="url(#arrow)"/>
+    <path d="M 702 215 C 760 215, 765 232, 818 232" marker-end="url(#arrow)"/>
+    <path d="M 702 245 C 760 245, 765 302, 818 302" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Animated data packets -->
+  <circle r="4.5" fill="#f7dce6">
+    <animateMotion dur="2.6s" repeatCount="indefinite" path="M 240 130 C 310 130, 315 195, 382 195"/>
+  </circle>
+  <circle r="4.5" fill="#ff4d7c">
+    <animateMotion dur="2.9s" repeatCount="indefinite" begin="0.8s" path="M 240 265 C 310 265, 315 210, 382 210"/>
+  </circle>
+  <circle r="4" fill="#ff8fb0">
+    <animateMotion dur="2.4s" repeatCount="indefinite" path="M 702 155 C 760 155, 765 92, 818 92"/>
+  </circle>
+  <circle r="4" fill="#f7dce6">
+    <animateMotion dur="2.7s" repeatCount="indefinite" begin="0.4s" path="M 702 185 C 760 185, 765 162, 818 162"/>
+  </circle>
+  <circle r="4" fill="#4ade80">
+    <animateMotion dur="2.5s" repeatCount="indefinite" begin="0.9s" path="M 702 215 C 760 215, 765 232, 818 232"/>
+  </circle>
+  <circle r="4" fill="#60a5fa">
+    <animateMotion dur="3.0s" repeatCount="indefinite" begin="0.3s" path="M 702 245 C 760 245, 765 302, 818 302"/>
+  </circle>
+
+  <!-- Column 1: Clients -->
+  <g transform="translate(50, 82)">
+    <rect width="190" height="96" rx="14" fill="#2a111d" stroke="#f7dce6" stroke-opacity="0.24" stroke-width="1.5"/>
+    <text x="95" y="34" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="14" font-weight="700" fill="#fffafc">Web App &amp; PWA</text>
+    <text x="95" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#f7dce6" fill-opacity="0.75">Desktop · Mobile Browser</text>
+    <text x="95" y="76" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#ff8fb0">movi.wasm + PeerJS</text>
+  </g>
+  <g transform="translate(50, 218)">
+    <rect width="190" height="96" rx="14" fill="#2a111d" stroke="#ff4d7c" stroke-opacity="0.5" stroke-width="1.5"/>
+    <text x="95" y="34" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="14" font-weight="700" fill="#fffafc">Android APK</text>
+    <text x="95" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#f7dce6" fill-opacity="0.75">Capacitor 6 · PiP · HTTPS</text>
+    <text x="95" y="76" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#ff8fb0">com.pookiemovies.app</text>
+  </g>
+
+  <!-- Column 2: Next.js Core -->
+  <g transform="translate(388, 96)">
+    <rect width="314" height="214" rx="18" fill="url(#nodePink)" stroke="#ff4d7c" stroke-opacity="0.7" stroke-width="2"/>
+    <text x="157" y="36" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="17" font-weight="800" fill="#fffafc">Next.js 14 Core (Vercel)</text>
+    <text x="157" y="57" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#f7dce6" fill-opacity="0.72">Server-Side API Routes + Security Headers</text>
+    <g font-family="ui-monospace, monospace" font-size="10.8" fill="#f7dce6">
+      <rect x="20" y="74" width="130" height="32" rx="8" fill="#14070d" fill-opacity="0.7" stroke="#f7dce6" stroke-opacity="0.16"/>
+      <text x="85" y="94" text-anchor="middle">/api/auth/*</text>
+      <rect x="164" y="74" width="130" height="32" rx="8" fill="#14070d" fill-opacity="0.7" stroke="#f7dce6" stroke-opacity="0.16"/>
+      <text x="229" y="94" text-anchor="middle">/api/profile/*</text>
+
+      <rect x="20" y="116" width="130" height="32" rx="8" fill="#14070d" fill-opacity="0.7" stroke="#f7dce6" stroke-opacity="0.16"/>
+      <text x="85" y="136" text-anchor="middle">/api/stremio/*</text>
+      <rect x="164" y="116" width="130" height="32" rx="8" fill="#14070d" fill-opacity="0.7" stroke="#f7dce6" stroke-opacity="0.16"/>
+      <text x="229" y="136" text-anchor="middle">/api/tmdb</text>
+
+      <rect x="20" y="158" width="130" height="32" rx="8" fill="#14070d" fill-opacity="0.7" stroke="#f7dce6" stroke-opacity="0.16"/>
+      <text x="85" y="178" text-anchor="middle">/api/party</text>
+      <rect x="164" y="158" width="130" height="32" rx="8" fill="#14070d" fill-opacity="0.7" stroke="#f7dce6" stroke-opacity="0.16"/>
+      <text x="229" y="178" text-anchor="middle">/api/download</text>
+    </g>
+  </g>
+
+  <!-- Column 3: Backend Services -->
+  <g transform="translate(824, 64)">
+    <rect width="226" height="54" rx="12" fill="#2a111d" stroke="#f7dce6" stroke-opacity="0.22"/>
+    <text x="113" y="25" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="13" font-weight="700" fill="#fffafc">TMDB Metadata API</text>
+    <text x="113" y="42" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#ff8fb0">Logos · Backdrops · Cast</text>
+  </g>
+  <g transform="translate(824, 134)">
+    <rect width="226" height="54" rx="12" fill="#2a111d" stroke="#f7dce6" stroke-opacity="0.22"/>
+    <text x="113" y="25" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="13" font-weight="700" fill="#fffafc">Stream Addon Proxies</text>
+    <text x="113" y="42" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#ff8fb0">Primary + Fallback · Server Env</text>
+  </g>
+  <g transform="translate(824, 204)">
+    <rect width="226" height="54" rx="12" fill="#2a111d" stroke="#f7dce6" stroke-opacity="0.22"/>
+    <text x="113" y="25" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="13" font-weight="700" fill="#fffafc">MongoDB &amp; Auth / OTP</text>
+    <text x="113" y="42" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#4ade80">Users · Watchlists · Resend/SMTP</text>
+  </g>
+  <g transform="translate(824, 274)">
+    <rect width="226" height="54" rx="12" fill="#2a111d" stroke="#f7dce6" stroke-opacity="0.22"/>
+    <text x="113" y="25" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="13" font-weight="700" fill="#fffafc">Watch Together Relay</text>
+    <text x="113" y="42" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#60a5fa">PeerJS P2P + Optional Upstash</text>
+  </g>
+
+  <text x="550" y="362" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#f7dce6" fill-opacity="0.52">
+    All secrets &amp; addon tokens stay strictly server-side  ·  Zero client exposure
+  </text>
+</svg>

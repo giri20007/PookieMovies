@@ -1,0 +1,155 @@
+name: Capture App Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/capture-screenshots.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright & Pillow (runner-only)
+        run: |
+          pip install --quiet playwright pillow
+          python -m playwright install chromium
+          python -m playwright install-deps chromium
+
+      - name: Capture live screenshots & walkthrough GIF
+        run: |
+          python - << 'EOF'
+          import os, io, time
+          from playwright.sync_api import sync_playwright
+          from PIL import Image
+
+          BASE = "https://pookiemovies.vercel.app"
+          OUT = "docs/assets"
+          os.makedirs(OUT, exist_ok=True)
+
+          def wait_settled(page, extra=2.5):
+              try:
+                  page.wait_for_load_state("networkidle", timeout=20000)
+              except Exception:
+                  pass
+              time.sleep(extra)
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+
+              # 1. Desktop (1440x900)
+              ctx_d = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1.5)
+              page = ctx_d.new_page()
+              page.goto(BASE, wait_until="domcontentloaded", timeout=45000)
+              wait_settled(page, 4.0)
+
+              # Dismiss onboarding modal if visible so homepage snaps show cleanly
+              try:
+                  for txt in ["Skip", "Get Started", "Maybe later", "Close", "Explore"]:
+                      btn = page.get_by_role("button", name=txt)
+                      if btn.count() > 0 and btn.first.is_visible():
+                          btn.first.click()
+                          time.sleep(0.8)
+              except Exception:
+                  pass
+
+              # Capture desktop hero
+              hero_bytes = page.screenshot(path=f"{OUT}/snap-desktop-home.png", full_page=False)
+
+              # Scroll smoothly and collect walkthrough frames
+              frames = [Image.open(io.BytesIO(hero_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS)]
+
+              page.evaluate("window.scrollTo(0, 720)")
+              time.sleep(1.8)
+              mid_bytes = page.screenshot(path=f"{OUT}/snap-desktop-rows.png", full_page=False)
+              frames.append(Image.open(io.BytesIO(mid_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
+
+              page.evaluate("window.scrollTo(0, 1500)")
+              time.sleep(1.8)
+              low_bytes = page.screenshot(path=f"{OUT}/snap-desktop-browse.png", full_page=False)
+              frames.append(Image.open(io.BytesIO(low_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
+
+              # Try opening a movie detail page
+              page.evaluate("window.scrollTo(0, 0)")
+              time.sleep(1.0)
+              try:
+                  movie_link = page.locator("a[href^='/movie/']").first
+                  if movie_link.count() > 0:
+                      href = movie_link.get_attribute("href")
+                      page.goto(f"{BASE}{href}", wait_until="domcontentloaded", timeout=35000)
+                      wait_settled(page, 3.5)
+                      det_bytes = page.screenshot(path=f"{OUT}/snap-desktop-detail.png", full_page=False)
+                      frames.append(Image.open(io.BytesIO(det_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
+              except Exception as e:
+                  print("Detail capture skipped:", e)
+
+              # Onboarding page
+              try:
+                  page.goto(f"{BASE}/onboarding", wait_until="domcontentloaded", timeout=35000)
+                  wait_settled(page, 3.0)
+                  onb_bytes = page.screenshot(path=f"{OUT}/snap-desktop-onboarding.png", full_page=False)
+                  frames.append(Image.open(io.BytesIO(onb_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
+              except Exception as e:
+                  print("Onboarding capture skipped:", e)
+
+              # Save animated GIF walkthrough (quantized for crisp small size on GitHub)
+              if len(frames) >= 2:
+                  q_frames = [f.quantize(colors=128, method=Image.MEDIANCUT) for f in frames]
+                  q_frames[0].save(
+                      f"{OUT}/app-walkthrough.gif",
+                      save_all=True,
+                      append_images=q_frames[1:],
+                      duration=2200,
+                      loop=0,
+                      optimize=True,
+                  )
+              ctx_d.close()
+
+              # 2. Mobile APK-like viewport (390x844)
+              ctx_m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+              mp = ctx_m.new_page()
+              mp.goto(BASE, wait_until="domcontentloaded", timeout=45000)
+              wait_settled(mp, 4.0)
+              try:
+                  for txt in ["Skip", "Get Started", "Maybe later", "Close", "Explore"]:
+                      btn = mp.get_by_role("button", name=txt)
+                      if btn.count() > 0 and btn.first.is_visible():
+                          btn.first.click()
+                          time.sleep(0.8)
+              except Exception:
+                  pass
+              mp.screenshot(path=f"{OUT}/snap-mobile-home.png", full_page=False)
+              mp.evaluate("window.scrollTo(0, 650)")
+              time.sleep(1.5)
+              mp.screenshot(path=f"{OUT}/snap-mobile-rows.png", full_page=False)
+              ctx_m.close()
+
+              browser.close()
+          print("Captured files:", sorted(os.listdir(OUT)))
+          EOF
+
+      - name: Commit & push screenshots to docs/assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/assets/*.png docs/assets/*.gif || true
+          if git diff --cached --quiet; then
+            echo "No screenshot changes to commit."
+          else
+            git commit -m "docs: update live app screenshots and walkthrough GIF [skip ci]"
+            git push origin HEAD:main
+          fi
