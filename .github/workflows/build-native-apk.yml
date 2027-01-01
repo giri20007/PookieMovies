@@ -39,16 +39,16 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           echo "sdk.dir=$SDK_DIR" > android-native/local.properties
 
-      - name: Build Native Debug APK
+      - name: Build Optimized Native Release APK (R8 + Strong Skipping)
         working-directory: android-native
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../PookieMovies-Native.apk
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../PookieMovies-Native.apk
 
       - name: Upload Native APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PookieMovies-Native-apk
+          name: PookieMovies-Native-Release-apk
           path: PookieMovies-Native.apk
           if-no-files-found: error

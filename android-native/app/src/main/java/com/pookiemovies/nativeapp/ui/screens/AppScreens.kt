@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -266,11 +267,17 @@ fun HomeScreen(
                         showArrow = true,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
+                    val top10State = rememberLazyListState()
                     LazyRow(
+                        state = top10State,
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        itemsIndexed(data.top10, key = { _, m -> "t10_${m.id}" }) { idx, movie ->
+                        itemsIndexed(
+                            data.top10,
+                            key = { _, m -> "t10_${m.id}" },
+                            contentType = { _, _ -> "top10" },
+                        ) { idx, movie ->
                             Top10PosterCard(item = movie, rank = idx + 1, onClick = { onOpenMedia(movie) })
                         }
                     }
@@ -511,11 +518,17 @@ private fun MediaRailSection(
             showArrow = true,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        val railState = rememberLazyListState()
         LazyRow(
+            state = railState,
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            items(items, key = { "${title}_${it.id}" }) { item ->
+            items(
+                items,
+                key = { "${title}_${it.id}" },
+                contentType = { "poster" },
+            ) { item ->
                 MediaPosterCard(item = item, onClick = { onOpenMedia(item) })
             }
         }

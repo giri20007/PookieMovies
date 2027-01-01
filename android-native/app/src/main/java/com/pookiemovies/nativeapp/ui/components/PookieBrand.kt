@@ -22,7 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.platform.LocalContext
+import coil.request.ImageRequest
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -440,7 +443,20 @@ fun MediaPosterCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPookiePalette.current
-    var logoLoaded by remember(item.logoUrl) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val posterReq = remember(item.posterUrl) {
+        ImageRequest.Builder(context)
+            .data(item.posterUrl)
+            .size(360, 540)
+            .build()
+    }
+    val logoReq = remember(item.logoUrl) {
+        if (item.logoUrl.isBlank()) null
+        else ImageRequest.Builder(context)
+            .data(item.logoUrl)
+            .size(320, 120)
+            .build()
+    }
 
     Column(
         modifier = modifier
@@ -451,16 +467,6 @@ fun MediaPosterCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .drawBehind {
-                    if (!palette.isDark) {
-                        drawRoundRect(
-                            color = Color(0x281B0A12),
-                            topLeft = Offset(0f, 8f),
-                            size = size,
-                            cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
-                        )
-                    }
-                }
                 .clip(RoundedCornerShape(20.dp))
                 .background(palette.surfaceMuted)
                 .border(
@@ -470,35 +476,30 @@ fun MediaPosterCard(
                 ),
         ) {
             AsyncImage(
-                model = item.posterUrl,
+                model = posterReq,
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
 
-            // Bottom vignette + official title logo
+            // Bottom vignette + official title logo (GPU gradient, zero state flip on scroll)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(if (logoLoaded) 92.dp else 64.dp)
+                    .height(82.dp)
                     .background(
                         Brush.verticalGradient(
-                            if (logoLoaded) {
-                                listOf(Color.Transparent, Color(0xB81B0A12), Color(0xEB1B0A12))
-                            } else {
-                                listOf(Color.Transparent, Color(0x881B0A12))
-                            }
+                            listOf(Color.Transparent, Color(0x8A1B0A12), Color(0xE01B0A12))
                         )
                     ),
                 contentAlignment = Alignment.BottomCenter,
             ) {
-                if (item.logoUrl.isNotBlank()) {
+                if (logoReq != null) {
                     AsyncImage(
-                        model = item.logoUrl,
+                        model = logoReq,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        onSuccess = { logoLoaded = true },
                         modifier = Modifier
                             .padding(horizontal = 10.dp, vertical = 10.dp)
                             .height(34.dp)
@@ -674,11 +675,18 @@ fun GenreTilesStrip(
             showArrow = true,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        val rowState = rememberLazyListState()
+        val ctx = LocalContext.current
         LazyRow(
+            state = rowState,
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(tiles, key = { it.first }) { (name, bg, img) ->
+            items(tiles, key = { it.first }, contentType = { "genreTile" }) { (name, bg, img) ->
+                val tileReq = remember(img) {
+                    if (img.isBlank()) null
+                    else ImageRequest.Builder(ctx).data(img).size(420, 236).build()
+                }
                 Box(
                     modifier = Modifier
                         .width(166.dp)
@@ -688,9 +696,9 @@ fun GenreTilesStrip(
                         .border(2.dp, palette.cardBorder, RoundedCornerShape(18.dp))
                         .clickable { onSelectGenre(name) },
                 ) {
-                    if (img.isNotBlank()) {
+                    if (tileReq != null) {
                         AsyncImage(
-                            model = img,
+                            model = tileReq,
                             contentDescription = name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),

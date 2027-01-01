@@ -12,8 +12,8 @@ android {
         applicationId = "com.pookiemovies.nativeapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0.0-alpha2"
+        versionCode = 3
+        versionName = "2.0.0-alpha3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -23,7 +23,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // True Nuvio-level release speed: R8 full optimization + resource shrinking
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
+            // Sign with debug key so tester APKs install cleanly until release keystore secrets are added
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -42,6 +47,13 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+        freeCompilerArgs += listOf(
+            "-P",
+            "plugin:androidx.compose.compiler.plugins.kotlin:stabilityConfigurationPath=" +
+                project.file("compose_stability_config.conf").absolutePath,
+            "-P",
+            "plugin:androidx.compose.compiler.plugins.kotlin:experimentalStrongSkipping=true",
+        )
     }
 
     buildFeatures {
@@ -70,6 +82,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
 
+    // Baseline Profile installer for faster cold start & smoother first scroll
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
+
     // Jetpack Compose UI + Material 3
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -83,10 +98,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 
-    // Fast disk-cached poster & backdrop image loading
+    // Fast GPU-decoded disk-cached poster & backdrop image loading
     implementation("io.coil-kt:coil-compose:2.6.0")
 
-    // Local persistence for Fade/Berry theme & offline download metadata
+    // Local persistence for Fade/Berry theme, watchlist & offline download metadata
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     // Native hardware-accelerated video player (AndroidX Media3 / ExoPlayer)
