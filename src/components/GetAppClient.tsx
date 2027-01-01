@@ -1097,7 +1097,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div className="block">
             <p
               data-hero-fade
-              className="inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/70 px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#1b0a12]/65 backdrop-blur"
+              className="inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/10 bg-[#fffafc]/70 px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#1b0a12]/65 backdrop-blur"
             >
               <span className="relative flex h-2 w-2 items-center justify-center">
                 <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
@@ -1146,11 +1146,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
           <p
             data-hero-fade
-            className="mx-auto mt-6 max-w-lg text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#1b0a12]/72"
+            className="mx-auto mt-6 max-w-lg text-balance text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#1b0a12]/75"
           >
             Pick a movie, share your room code, and press play at the same
-            second. No popups, no subscriptions, just one {release.sizeLabel}{" "}
-            app.
+            second. No popups, no subscriptions, just one{" "}
+            <span className="whitespace-nowrap">{release.sizeLabel} app.</span>
           </p>
 
           <div
@@ -1172,7 +1172,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               href={release.releaseUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-[#1b0a12]/16 bg-[#fffafc]/70 px-6 py-3.5 text-[14px] font-medium text-[#1b0a12]/85 backdrop-blur transition hover:border-[#1b0a12]/35 hover:bg-[#fffafc] hover:-translate-y-0.5 active:scale-[0.97]"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#1b0a12]/15 bg-[#fffafc]/70 px-6 py-3.5 text-[14px] font-medium text-[#1b0a12]/85 backdrop-blur transition hover:border-[#1b0a12]/35 hover:bg-[#fffafc] hover:-translate-y-0.5 active:scale-[0.97]"
             >
               <span>Release notes</span>
               <ArrowUpRight className="h-4 w-4 opacity-65 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1202,7 +1202,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div
             data-hero-chip
             aria-hidden="true"
-            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute -left-4 top-8 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute -left-4 top-8 z-30 rounded-full border border-white/15 bg-[#190910]/95 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
           >
             <span className="relative flex h-2 w-2 items-center justify-center">
               <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
@@ -1214,7 +1214,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div
             data-hero-chip
             aria-hidden="true"
-            className="pkm-chip-float-b hidden md:flex items-center gap-2 absolute -right-3 top-20 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            className="pkm-chip-float-b hidden md:flex items-center gap-2 absolute -right-3 top-20 z-30 rounded-full border border-white/15 bg-[#190910]/95 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
             <span className="font-mono tracking-wide">4K HDR · Zero ads</span>
@@ -1223,7 +1223,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div
             data-hero-chip
             aria-hidden="true"
-            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute right-6 bottom-6 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute right-6 bottom-6 z-30 rounded-full border border-white/15 bg-[#190910]/95 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
           >
             <span className="flex h-3 items-end gap-[2.5px]">
               {[0, 0.2, 0.45, 0.15].map((delay, i) => (
@@ -1279,7 +1279,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   <div className="rounded-[30px] border border-white/20 bg-[#14070d] p-2 shadow-[0_32px_68px_-16px_rgba(27,10,18,0.58),0_0_0_1px_rgba(27,10,18,0.3)]">
                     <div
                       aria-hidden="true"
-                      className="mx-auto mb-1.5 h-1 w-12 rounded-full bg-white/18"
+                      className="mx-auto mb-1.5 h-1 w-12 rounded-full bg-white/20"
                     />
                     <div className="overflow-hidden rounded-[22px] bg-[#1d0b13] ring-1 ring-white/10">
                       <img
@@ -1299,7 +1299,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
       {/* QUIET SPEC STRIP */}
       <section className="mx-auto max-w-5xl px-5 py-10 sm:py-12">
-        <div data-gsap-line className="h-px bg-[#1b0a12]/14" />
+        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
         <div
           data-gsap-stagger
           className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#1b0a12]/12"
@@ -1324,14 +1324,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </div>
           ))}
         </div>
-        <div data-gsap-line className="h-px bg-[#1b0a12]/14" />
+        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
       </section>
 
       {/* PINNED SCROLL-DRIVEN STORYTELLING STAGE (Tight 225vh runway on desktop) */}
       <section
         id="showcase"
         ref={stageRunwayRef}
-        className="relative mx-auto mt-4 max-w-[1360px] px-3 sm:px-5 lg:h-[225vh]"
+        className="relative mx-auto mt-4 max-w-[1360px] scroll-mt-24 px-3 sm:px-5 lg:h-[225vh]"
       >
         {/* Desktop Pinned Stage */}
         <div className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:items-center">
@@ -1357,7 +1357,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               {/* Left Kinetic Chapter Rail + Morphing Copy */}
               <div className="col-span-5 flex gap-7">
                 <div className="flex flex-col items-center pt-1.5">
-                  <div className="relative h-56 w-[2px] overflow-hidden rounded-full bg-white/14">
+                  <div className="relative h-56 w-[2px] overflow-hidden rounded-full bg-white/15">
                     <div
                       ref={stageProgressRef}
                       className="h-full w-full origin-top bg-gradient-to-b from-[#ff4d7c] via-[#e879f9] to-[#fb7185]"
@@ -1527,7 +1527,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                 <h2 className="mt-2 font-display text-4xl uppercase leading-[0.98]">
                   {act.title}
                 </h2>
-                <p className="mt-3 text-[15px] leading-[1.65] text-[#f7dce6]/74">
+                <p className="mt-3 text-[15px] leading-[1.65] text-[#f7dce6]/75">
                   {act.body}
                 </p>
               </div>
@@ -1537,7 +1537,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   src="/showcase/tablet-rows.png"
                   alt={act.title}
                   loading="lazy"
-                  className="w-full rounded-2xl border border-white/12"
+                  className="w-full rounded-2xl border border-white/15"
                 />
               )}
               {i === 1 && (
@@ -1546,7 +1546,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   src="/showcase/tablet-detail.png"
                   alt={act.title}
                   loading="lazy"
-                  className="w-full rounded-2xl border border-white/12"
+                  className="w-full rounded-2xl border border-white/15"
                 />
               )}
               {i === 2 && (
@@ -1570,7 +1570,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                     src="/showcase/tablet-onboarding.png"
                     alt="PookieMovies onboarding"
                     loading="lazy"
-                    className="w-[52%] rounded-xl border border-white/12"
+                    className="w-[52%] rounded-xl border border-white/15"
                   />
                 </div>
               )}
@@ -1600,7 +1600,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               key={`top-${shot.src}`}
               type="button"
               onClick={() => openLightbox(shot)}
-              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/12 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
+              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/10 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
             >
               <img
                 src={shot.src}
@@ -1626,7 +1626,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               key={`bot-${shot.src}`}
               type="button"
               onClick={() => openLightbox(shot)}
-              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/12 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
+              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/10 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
             >
               <img
                 src={shot.src}
@@ -1644,7 +1644,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
         id="gallery"
         onTouchStart={onGalleryTouchStart}
         onTouchEnd={onGalleryTouchEnd}
-        className="relative mx-auto max-w-6xl px-5 pt-6 sm:pt-10"
+        className="relative mx-auto max-w-6xl scroll-mt-24 px-5 pt-6 sm:pt-10"
       >
         {/* Traveling bow Stop #4 */}
         <span
@@ -1672,7 +1672,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             data-gsap-item
             role="tablist"
             aria-label="Device screenshot view"
-            className="relative inline-grid w-fit grid-cols-2 items-center rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/80 p-1 backdrop-blur shadow-sm"
+            className="relative inline-grid w-fit grid-cols-2 items-center rounded-full border border-[#1b0a12]/10 bg-[#fffafc]/80 p-1 backdrop-blur shadow-sm"
           >
             <span
               aria-hidden="true"
@@ -1794,7 +1794,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
       {/* INSTALLATION SECTION & RELEASE LEDGER */}
       <section
         id="install"
-        className="relative mx-auto max-w-6xl px-5 pt-24 sm:pt-28"
+        className="relative mx-auto max-w-6xl scroll-mt-24 px-5 pt-24 sm:pt-28"
       >
         <div className="grid gap-14 lg:grid-cols-12 items-start">
           <div className="lg:col-span-7">
@@ -1815,7 +1815,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               </div>
               <span
                 data-gsap-item
-                className="inline-flex items-center gap-2 rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/75 px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#1b0a12]/70"
+                className="inline-flex items-center gap-2 rounded-full border border-[#1b0a12]/10 bg-[#fffafc]/75 px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#1b0a12]/70"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
                 Step {Math.min(3, activeStep + 1)} of 3
@@ -1825,7 +1825,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <div className="relative mt-10 pl-12">
               <div
                 aria-hidden="true"
-                className="absolute left-[18px] top-3 bottom-3 w-[2px] rounded-full bg-[#1b0a12]/12 overflow-hidden"
+                className="absolute left-[17px] top-6 bottom-6 w-[2px] rounded-full bg-[#1b0a12]/15 overflow-hidden"
               >
                 <div
                   ref={installSpineRef}
@@ -1870,7 +1870,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                         className={`absolute -left-12 top-4 flex h-9 w-9 items-center justify-center rounded-full border font-mono text-xs font-bold transition-all duration-500 ${
                           lit
                             ? "border-[#ff4d7c] bg-[#ff4d7c] text-white scale-110 shadow-[0_8px_20px_-6px_rgba(255,77,124,0.7)]"
-                            : "border-[#1b0a12]/18 bg-[#fffafc] text-[#1b0a12]/55"
+                            : "border-[#1b0a12]/20 bg-[#fffafc] text-[#1b0a12]/55"
                         }`}
                       >
                         {isCurrent && (
@@ -1888,7 +1888,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                       <h3 className="text-lg font-semibold text-[#1b0a12]">
                         {step.title}
                       </h3>
-                      <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#1b0a12]/68">
+                      <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#1b0a12]/70">
                         {step.desc}
                       </p>
                     </li>
@@ -1908,7 +1908,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             />
             <div data-release-card>
               <TiltFrame maxTilt={3.2} className="rounded-[24px]">
-                <div className="rounded-[24px] border border-[#1b0a12]/12 bg-[#fffafc]/90 p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(27,10,18,0.28)] backdrop-blur">
+                <div className="rounded-[24px] border border-[#1b0a12]/10 bg-[#fffafc]/90 p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(27,10,18,0.28)] backdrop-blur">
                   <div className="flex items-start justify-between gap-4 border-b border-[#1b0a12]/10 pb-5">
                     <div>
                       <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#1b0a12]/50">
@@ -1956,7 +1956,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                       href={release.releaseUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#1b0a12]/14 px-5 py-2.5 text-[13px] font-medium text-[#1b0a12]/80 transition hover:border-[#1b0a12]/30 hover:text-[#1b0a12] active:scale-[0.98]"
+                      className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#1b0a12]/15 px-5 py-2.5 text-[13px] font-medium text-[#1b0a12]/80 transition hover:border-[#1b0a12]/30 hover:text-[#1b0a12] active:scale-[0.98]"
                     >
                       <span>Open on GitHub</span>
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1993,7 +1993,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </h2>
         </div>
 
-        <div data-gsap-line className="h-px bg-[#1b0a12]/16" />
+        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
         <div data-gsap-stagger className="divide-y divide-[#1b0a12]/14">
           {FAQS.map((item, idx) => {
             const isOpen = openFaq === idx;
@@ -2032,7 +2032,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             );
           })}
         </div>
-        <div data-gsap-line className="h-px bg-[#1b0a12]/16" />
+        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
       </section>
 
       {/* CLOSING CALL TO ACTION */}
@@ -2044,7 +2044,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
         >
           <div
             aria-hidden="true"
-            className="pkm-ambient-orb pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-64 w-[540px] rounded-full bg-[#ff4d7c]/28 blur-3xl"
+            className="pkm-ambient-orb pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-64 w-[540px] rounded-full bg-[#ff4d7c]/30 blur-3xl"
           />
           <p className="relative font-mono text-[11px] uppercase tracking-[0.22em] text-[#ff8fb0]">
             PookieMovies · {release.version}
@@ -2063,7 +2063,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               />
             </span>
           </h2>
-          <p className="relative mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[#f7dce6]/72">
+          <p className="relative mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[#f7dce6]/75">
             Free, lightweight, and built without ads for phones and tablets.
           </p>
           <div className="relative mt-9 flex flex-wrap items-center justify-center gap-4">

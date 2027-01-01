@@ -74,7 +74,7 @@ export function StoryBow({ stops }: StoryBowProps) {
       anchors.sort((a, b) => a.docY - b.docY);
 
       const scrollFocus = sy + focusY;
-      if (scrollFocus <= anchors[0].docY) return anchors[0].pt;
+      if (sy < 40 || scrollFocus <= anchors[0].docY) return anchors[0].pt;
       if (scrollFocus >= anchors[anchors.length - 1].docY) {
         return anchors[anchors.length - 1].pt;
       }
