@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
 interface StoryBowProps {
-  /** Unused legacy prop retained only if passed; random perching queries [data-bow-perch] */
-  stops?: string[];
+  /** Force luminous aura over dark mode (Berry) everywhere */
+  alwaysDark?: boolean;
 }
 
 interface ActivePerch {
@@ -29,10 +29,12 @@ const TRAIL_COUNT = 4;
  *
  * Performance: zero getBoundingClientRect() calls inside the rAF loop; only measures on hop/scroll-end.
  */
-export function StoryBow({}: StoryBowProps) {
+export function StoryBow({ alwaysDark = false }: StoryBowProps) {
   const bowRef = useRef<HTMLButtonElement>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hopTriggerRef = useRef<(() => void) | null>(null);
+  const alwaysDarkRef = useRef(alwaysDark);
+  alwaysDarkRef.current = alwaysDark;
   const [burstKey, setBurstKey] = useState(0);
   const [showBurst, setShowBurst] = useState(false);
 
@@ -177,12 +179,13 @@ export function StoryBow({}: StoryBowProps) {
 
         const scale = Number(el.getAttribute("data-bow-scale") || "0.94");
         const darkAttr = el.getAttribute("data-bow-dark");
-        const dark =
-          darkAttr === "true"
-            ? true
-            : darkAttr === "false"
-            ? false
-            : r.top + sy < vh * 0.9;
+        const dark = alwaysDarkRef.current
+          ? true
+          : darkAttr === "true"
+          ? true
+          : darkAttr === "false"
+          ? false
+          : r.top + sy < vh * 0.9;
 
         const coords = getElementPerchCoords(el, useLeft, vw, sy, sx);
         const item: ActivePerch = {
@@ -365,9 +368,10 @@ export function StoryBow({}: StoryBowProps) {
             s.lastWasFlying = s.inFlight;
             bow.setAttribute("data-flying", s.inFlight ? "true" : "false");
           }
-          if (s.curDark !== s.lastWasDark) {
-            s.lastWasDark = s.curDark;
-            bow.setAttribute("data-dark", s.curDark ? "true" : "false");
+          const effectiveDark = alwaysDarkRef.current || s.curDark;
+          if (effectiveDark !== s.lastWasDark) {
+            s.lastWasDark = effectiveDark;
+            bow.setAttribute("data-dark", effectiveDark ? "true" : "false");
           }
         }
 

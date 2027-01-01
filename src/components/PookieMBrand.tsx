@@ -155,7 +155,11 @@ export function PookieMFooter({
             />
           </span>
           ookie
-          <span className="relative inline-block text-[#ff4d7c]">
+          <span
+            className={`relative inline-block ${
+              isDark ? "pkm-logo-m" : "text-[#ff4d7c]"
+            }`}
+          >
             M
             <span
               ref={bowAnchorRef}

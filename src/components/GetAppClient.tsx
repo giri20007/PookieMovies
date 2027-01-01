@@ -9,14 +9,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Moon,
   Plus,
   Smartphone,
+  Sun,
   Tablet,
   X,
 } from "lucide-react";
 import { PookieMFooter } from "./PookieMBrand";
 import { StoryBow } from "./StoryBow";
-import { WinterSnow } from "./WinterSnow";
+import { WinterSnow, type WinterMode } from "./WinterSnow";
 import { ButtonSnowCap, MiniChristmasTree, SantaCap } from "./WinterDecor";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -254,15 +256,42 @@ export function GetAppClient({ release }: GetAppClientProps) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [activeAct, setActiveAct] = useState(0);
   const [activeStep, setActiveStep] = useState(0);
-  // Activate locked Fade winter theme while /get-app is mounted (hides fixed .paper SVG layer)
+  const [mode, setMode] = useState<WinterMode>("light");
+
+  // Restore saved Light (Fade) / Dark (Berry) choice
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("pkm-getapp-mode");
+      if (saved === "light" || saved === "dark") setMode(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // Activate Fade (light) or Berry (dark) theme while /get-app is mounted (hides fixed .paper SVG layer)
   useEffect(() => {
     document.documentElement.classList.add("winter-night");
     document.body.classList.add("winter-night");
+    document.documentElement.setAttribute("data-winter-mode", mode);
     return () => {
       document.documentElement.classList.remove("winter-night");
       document.body.classList.remove("winter-night");
+      document.documentElement.removeAttribute("data-winter-mode");
     };
-  }, []);
+  }, [mode]);
+
+  const toggleMode = () => {
+    setMode((prev) => {
+      const next: WinterMode = prev === "light" ? "dark" : "light";
+      try {
+        window.localStorage.setItem("pkm-getapp-mode", next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+  const isDark = mode === "dark";
 
   const rootRef = useRef<HTMLDivElement>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
@@ -921,13 +950,15 @@ export function GetAppClient({ release }: GetAppClientProps) {
   return (
     <div
       ref={rootRef}
-      className="pkm-winter-sky min-h-screen w-full overflow-x-clip text-[#fff9fc]"
+      data-winter-mode={mode}
+      className="pkm-winter-sky min-h-screen w-full overflow-x-clip"
+      style={{ color: "var(--wt-hero-text)" }}
     >
-      {/* Lag-free sprite-cached snowfall tuned for Fade winter theme */}
-      <WinterSnow />
+      {/* Lag-free sprite-cached snowfall tuned for Fade (light) & Berry (dark) */}
+      <WinterSnow mode={mode} />
 
       {/* Living randomly-perching PookieM butterfly/bow */}
-      <StoryBow />
+      <StoryBow alwaysDark={isDark} />
 
       {/* Ultra-thin Scroll Progress Hairline */}
       <div
@@ -936,16 +967,64 @@ export function GetAppClient({ release }: GetAppClientProps) {
       >
         <div
           ref={progressBarRef}
-          className="h-full w-full origin-left bg-gradient-to-r from-[#ff4d7c] via-[#fff8fb] to-[#220914]"
-          style={{ transform: "scaleX(0)", willChange: "transform" }}
+          className="h-full w-full origin-left"
+          style={{
+            background: "var(--wt-progress)",
+            transform: "scaleX(0)",
+            willChange: "transform",
+          }}
         />
       </div>
+
+      {/* Compact corner Light (Fade) / Dark (Berry) toggle switch (zero navbar, zero backdrop-blur) */}
+      <button
+        type="button"
+        onClick={toggleMode}
+        role="switch"
+        aria-checked={isDark}
+        aria-label={isDark ? "Switch to light Fade theme" : "Switch to dark Berry theme"}
+        title={isDark ? "Light mode (Fade)" : "Dark mode (Berry)"}
+        className="fixed right-4 top-4 z-40 inline-flex h-8 w-[60px] items-center rounded-full border p-0.5 shadow-[0_8px_20px_-6px_rgba(27,10,18,0.45)] transition-colors duration-300 active:scale-95"
+        style={{
+          backgroundColor: "var(--wt-toggle-bg)",
+          borderColor: "var(--wt-toggle-border)",
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1 top-1 h-6 w-6 rounded-full shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            backgroundColor: "var(--wt-toggle-knob)",
+            transform: isDark ? "translateX(26px)" : "translateX(0px)",
+          }}
+        />
+        <span
+          className="relative z-10 flex h-6 w-7 items-center justify-center transition-colors duration-300"
+          style={{
+            color: !isDark
+              ? "var(--wt-toggle-icon-active)"
+              : "var(--wt-toggle-icon-idle)",
+          }}
+        >
+          <Sun className="h-3.5 w-3.5" strokeWidth={2.2} />
+        </span>
+        <span
+          className="relative z-10 flex h-6 w-7 items-center justify-center transition-colors duration-300"
+          style={{
+            color: isDark
+              ? "var(--wt-toggle-icon-active)"
+              : "var(--wt-toggle-icon-idle)",
+          }}
+        >
+          <Moon className="h-3.5 w-3.5" strokeWidth={2.2} />
+        </span>
+      </button>
 
       {/* HERO SECTION (no top navbar for clean immersion) */}
       <section
         id="top"
         ref={heroSectionRef}
-        className="relative mx-auto max-w-6xl px-5 pt-12 sm:pt-16"
+        className="relative mx-auto max-w-6xl px-5 pt-14 sm:pt-16"
       >
         {/* Giant drifting background watermark */}
         <div
@@ -955,28 +1034,31 @@ export function GetAppClient({ release }: GetAppClientProps) {
         >
           <div
             data-hero-watermark
-            className="font-display text-[clamp(8rem,26vw,22rem)] leading-none tracking-tight text-[#fffafc]/10 whitespace-nowrap"
-            style={{ willChange: "transform" }}
+            className="font-display text-[clamp(8rem,26vw,22rem)] leading-none tracking-tight whitespace-nowrap"
+            style={{ color: "var(--wt-watermark)", willChange: "transform" }}
           >
             POOKIEM
           </div>
         </div>
 
         <div className="relative mx-auto max-w-3xl text-center">
-          {/* Animated PookieM letter-spawn mark with festive Santa cap */}
+          {/* Official PookieM Wordmark — matches main app header & footer logo + Santa cap */}
           <div
             aria-label="PookieM"
-            className="mb-3 inline-flex items-center justify-center font-display text-[34px] sm:text-[42px] leading-none tracking-wide text-[#fff9fc] select-none"
+            className="mb-3.5 inline-flex items-center justify-center font-display text-[36px] sm:text-5xl tracking-wide leading-none select-none"
+            style={{ color: "var(--wt-hero-text)" }}
           >
             {"PookieM".split("").map((ch, idx) => (
               <span
                 key={idx}
-                className={`pkm-hero-word-letter ${ch === "P" ? "relative" : ""} ${ch === "M" ? "text-[#ffe6ef]" : ""}`}
-                style={{ animationDelay: `${idx * 55}ms` }}
+                className={`pookiem-letter ${ch === "P" ? "relative" : ""} ${
+                  ch === "M" ? "pkm-logo-m" : "drop-shadow-[0_2.5px_0_rgba(27,10,18,0.4)]"
+                }`}
+                style={{ animationDelay: `${idx * 65}ms` }}
               >
                 {ch === "P" && (
                   <SantaCap
-                    className="pointer-events-none absolute -top-[16px] -left-[11px] sm:-top-[19px] sm:-left-[13px] h-[22px] w-[28px] sm:h-[26px] sm:w-[32px]"
+                    className="pointer-events-none absolute -top-[0.3em] -left-[0.18em] h-[0.52em] w-[0.64em]"
                     rotate={-18}
                   />
                 )}
@@ -991,7 +1073,12 @@ export function GetAppClient({ release }: GetAppClientProps) {
               data-bow-perch
               data-bow-side="right"
               data-bow-dark="true"
-              className="inline-flex items-center gap-2 rounded-full border border-[#2d0b1a]/15 bg-[#fffafc] px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-[#3a1023] shadow-[0_8px_24px_-8px_rgba(45,11,26,0.28)]"
+              className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] shadow-[0_8px_24px_-8px_rgba(45,11,26,0.28)]"
+              style={{
+                backgroundColor: "var(--wt-hero-pill-bg)",
+                borderColor: "var(--wt-hero-pill-border)",
+                color: "var(--wt-hero-pill-text)",
+              }}
             >
               <MiniChristmasTree className="h-[19px] w-[15px] shrink-0" />
               <span>Happy 2027</span>
@@ -1003,7 +1090,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </div>
 
           {/* Word-by-word masked headline reveal */}
-          <h1 className="relative mt-5 font-display uppercase leading-[0.95] tracking-[0.005em] text-[#fff9fc] text-[clamp(3.15rem,9vw,6rem)]">
+          <h1
+            className="relative mt-5 font-display uppercase leading-[0.95] tracking-[0.005em] text-[clamp(3.15rem,9vw,6rem)]"
+            style={{ color: "var(--wt-hero-text)" }}
+          >
             <span className="block overflow-hidden pb-1">
               <span data-hero-word className="inline-block mr-[0.22em]">
                 Watch
@@ -1034,11 +1124,15 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
           <p
             data-hero-fade
-            className="mx-auto mt-6 max-w-lg text-balance text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#fff6fa]/90"
+            className="mx-auto mt-6 max-w-lg text-balance text-[16px] sm:text-[18px] font-normal leading-[1.6]"
+            style={{ color: "var(--wt-hero-muted)" }}
           >
             Pick a movie, share your room code, and press play at the same
             second. No popups, no subscriptions, just one{" "}
-            <span className="whitespace-nowrap font-medium text-[#fff9fc]">
+            <span
+              className="whitespace-nowrap font-medium"
+              style={{ color: "var(--wt-hero-text)" }}
+            >
               {release.sizeLabel} app.
             </span>
           </p>
@@ -1050,7 +1144,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <MagneticLink
               href={release.downloadUrl}
               topDecor={<ButtonSnowCap />}
-              className="group inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/35 bg-[#ff3c72] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_34px_-8px_rgba(45,11,26,0.45),inset_0_1px_0_rgba(255,255,255,0.28)] hover:bg-[#e62b60]"
+              className="group inline-flex items-center gap-2.5 rounded-full border px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_34px_-8px_rgba(45,11,26,0.45),inset_0_1px_0_rgba(255,255,255,0.28)]"
+              style={{
+                backgroundColor: "var(--wt-btn-bg)",
+                borderColor: "var(--wt-btn-border)",
+              }}
             >
               <Download
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5"
@@ -1066,7 +1164,12 @@ export function GetAppClient({ release }: GetAppClientProps) {
               data-bow-perch
               data-bow-side="right"
               data-bow-dark="true"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-[#220914]/20 bg-[#fffafc] px-6 py-3.5 text-[14px] font-medium text-[#220914] transition hover:-translate-y-0.5 hover:bg-[#fff2f7] active:scale-[0.97]"
+              className="group inline-flex items-center gap-1.5 rounded-full border px-6 py-3.5 text-[14px] font-medium transition hover:-translate-y-0.5 hover:opacity-90 active:scale-[0.97]"
+              style={{
+                backgroundColor: "var(--wt-sec-bg)",
+                borderColor: "var(--wt-sec-border)",
+                color: "var(--wt-sec-text)",
+              }}
             >
               <span>Release notes</span>
               <ArrowUpRight className="h-4 w-4 opacity-70 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1194,7 +1297,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
       {/* QUIET SPEC STRIP */}
       <section className="mx-auto max-w-5xl px-5 py-10 sm:py-12">
-        <div data-gsap-line className="h-px bg-white/30" />
+        <div
+          data-gsap-line
+          className="h-px"
+          style={{ backgroundColor: "var(--wt-spec-line)" }}
+        />
         <div
           data-gsap-stagger
           className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-white/20"
@@ -1210,16 +1317,26 @@ export function GetAppClient({ release }: GetAppClientProps) {
               data-gsap-item
               className="px-4 py-6 text-center"
             >
-              <div className="font-display text-2xl sm:text-3xl tracking-wide text-[#fff9fc]">
+              <div
+                className="font-display text-2xl sm:text-3xl tracking-wide"
+                style={{ color: "var(--wt-spec-text)" }}
+              >
                 {stat.value}
               </div>
-              <div className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#fff2f7]/85">
+              <div
+                className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.16em]"
+                style={{ color: "var(--wt-spec-muted)" }}
+              >
                 {stat.label}
               </div>
             </div>
           ))}
         </div>
-        <div data-gsap-line className="h-px bg-white/30" />
+        <div
+          data-gsap-line
+          className="h-px"
+          style={{ backgroundColor: "var(--wt-spec-line)" }}
+        />
       </section>
 
       {/* PINNED SCROLL-DRIVEN STORYTELLING STAGE (Tight 225vh runway on desktop) */}
@@ -1234,7 +1351,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
             data-bow-perch
             data-bow-side="right"
             data-bow-dark="true"
-            className="relative w-full overflow-hidden rounded-[36px] border border-white/10 bg-[#2a0b19] px-12 py-12 text-[#fff7fa] shadow-[0_36px_90px_-28px_rgba(0,0,0,0.62)]"
+            className="relative w-full overflow-hidden rounded-[36px] border border-white/10 px-12 py-12 text-[#fff7fa] shadow-[0_36px_90px_-28px_rgba(0,0,0,0.62)]"
+            style={{ backgroundColor: "var(--wt-stage-bg)" }}
           >
             <div
               aria-hidden="true"
@@ -1413,7 +1531,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
           data-bow-perch
           data-bow-side="right"
           data-bow-dark="true"
-          className="lg:hidden relative overflow-hidden rounded-[28px] border border-white/10 bg-[#2a0b19] px-6 py-14 text-[#fff7fa] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.6)] space-y-16"
+          className="lg:hidden relative overflow-hidden rounded-[28px] border border-white/10 px-6 py-14 text-[#fff7fa] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.6)] space-y-16"
+          style={{ backgroundColor: "var(--wt-stage-bg)" }}
         >
           {STAGE_ACTS.map((act, i) => (
             <div key={act.id} data-mobile-chapter className="space-y-5">
@@ -1552,10 +1671,16 @@ export function GetAppClient({ release }: GetAppClientProps) {
           className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10"
         >
           <div data-gsap-item>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#c8225a]">
+            <p
+              className="font-mono text-[11px] uppercase tracking-[0.2em]"
+              style={{ color: "var(--wt-lower-accent)" }}
+            >
               Screenshots
             </p>
-            <h2 className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#220914]">
+            <h2
+              className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none"
+              style={{ color: "var(--wt-lower-text)" }}
+            >
               Look around inside.
             </h2>
           </div>
@@ -1565,10 +1690,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
             data-gsap-item
             data-bow-perch
             data-bow-side="left"
-            data-bow-dark="false"
+            data-bow-dark={isDark ? "true" : "false"}
             role="tablist"
             aria-label="Device screenshot view"
-            className="relative inline-grid w-fit grid-cols-2 items-center rounded-full border border-[#220914]/15 bg-[#fffafc] p-1 shadow-[0_10px_24px_-12px_rgba(34,9,20,0.28)]"
+            className="relative inline-grid w-fit grid-cols-2 items-center rounded-full border p-1 shadow-[0_10px_24px_-12px_rgba(34,9,20,0.28)]"
+            style={{
+              backgroundColor: "var(--wt-tab-bg)",
+              borderColor: "var(--wt-card-border)",
+            }}
           >
             <span
               aria-hidden="true"
@@ -1585,9 +1714,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
               role="tab"
               aria-selected={galleryMode === "phone"}
               onClick={() => setGalleryMode("phone")}
-              className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${
-                galleryMode === "phone" ? "text-white" : "text-[#220914]/70"
-              }`}
+              className="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300"
+              style={{
+                color:
+                  galleryMode === "phone" ? "#ffffff" : "var(--wt-tab-idle)",
+              }}
             >
               <Smartphone className="h-3.5 w-3.5" />
               Phone
@@ -1597,9 +1728,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
               role="tab"
               aria-selected={galleryMode === "tablet"}
               onClick={() => setGalleryMode("tablet")}
-              className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${
-                galleryMode === "tablet" ? "text-white" : "text-[#220914]/70"
-              }`}
+              className="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300"
+              style={{
+                color:
+                  galleryMode === "tablet" ? "#ffffff" : "var(--wt-tab-idle)",
+              }}
             >
               <Tablet className="h-3.5 w-3.5" />
               Tablet
@@ -1624,7 +1757,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   >
                     <div
                       data-bow-perch
-                      data-bow-dark="false"
+                      data-bow-dark={isDark ? "true" : "false"}
                       className="rounded-[34px] border border-white/25 bg-[#1a0912] p-2 shadow-[0_28px_56px_-22px_rgba(27,10,18,0.55)] transition duration-500 group-hover:shadow-[0_34px_64px_-20px_rgba(27,10,18,0.68)]"
                     >
                       <div className="overflow-hidden rounded-[26px]">
@@ -1638,10 +1771,16 @@ export function GetAppClient({ release }: GetAppClientProps) {
                     </div>
                   </TiltFrame>
                   <div className="mt-5 text-center">
-                    <div className="text-[15px] font-semibold text-[#220914]">
+                    <div
+                      className="text-[15px] font-semibold"
+                      style={{ color: "var(--wt-lower-text)" }}
+                    >
                       {shot.title}
                     </div>
-                    <div className="mt-1 text-[13px] text-[#220914]/70">
+                    <div
+                      className="mt-1 text-[13px]"
+                      style={{ color: "var(--wt-lower-muted)" }}
+                    >
                       {shot.caption}
                     </div>
                   </div>
@@ -1655,10 +1794,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   key={shot.src}
                   data-gallery-card
                   data-bow-perch
-                  data-bow-dark="false"
+                  data-bow-dark={isDark ? "true" : "false"}
                   type="button"
                   onClick={() => openLightbox(shot)}
-                  className="group overflow-hidden rounded-[22px] border border-[#220914]/10 bg-[#fffafc] text-left shadow-[0_18px_42px_-22px_rgba(27,10,18,0.38)] transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-22px_rgba(27,10,18,0.48)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c]"
+                  className="group overflow-hidden rounded-[22px] border text-left shadow-[0_18px_42px_-22px_rgba(27,10,18,0.38)] transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-22px_rgba(27,10,18,0.48)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c]"
+                  style={{
+                    backgroundColor: "var(--wt-card-bg)",
+                    borderColor: "var(--wt-card-border)",
+                  }}
                 >
                   <div className="overflow-hidden bg-[#12060c]">
                     <img
@@ -1670,21 +1813,33 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   </div>
                   <div className="flex items-center justify-between gap-3 px-5 py-4">
                     <div>
-                      <div className="text-[15px] font-semibold text-[#220914]">
+                      <div
+                        className="text-[15px] font-semibold"
+                        style={{ color: "var(--wt-card-text)" }}
+                      >
                         {shot.title}
                       </div>
-                      <div className="mt-0.5 text-[13px] text-[#220914]/65">
+                      <div
+                        className="mt-0.5 text-[13px]"
+                        style={{ color: "var(--wt-card-muted)" }}
+                      >
                         {shot.caption}
                       </div>
                     </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#220914]/45 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#ff4d7c]" />
+                    <ArrowUpRight
+                      className="h-4 w-4 shrink-0 opacity-45 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#ff4d7c] group-hover:opacity-100"
+                      style={{ color: "var(--wt-card-text)" }}
+                    />
                   </div>
                 </button>
               ))}
             </div>
           )}
         </div>
-        <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-[#220914]/55 sm:hidden">
+        <p
+          className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.18em] sm:hidden"
+          style={{ color: "var(--wt-lower-muted)" }}
+        >
           Swipe left or right to switch devices
         </p>
       </section>
@@ -1700,20 +1855,27 @@ export function GetAppClient({ release }: GetAppClientProps) {
               <div>
                 <p
                   data-gsap-item
-                  className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#c8225a]"
+                  className="font-mono text-[11px] uppercase tracking-[0.2em]"
+                  style={{ color: "var(--wt-lower-accent)" }}
                 >
                   Installation
                 </p>
                 <h2
                   data-gsap-item
-                  className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#220914]"
+                  className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none"
+                  style={{ color: "var(--wt-lower-text)" }}
                 >
                   Ready in under a minute.
                 </h2>
               </div>
               <span
                 data-gsap-item
-                className="inline-flex items-center gap-2 rounded-full border border-[#2d0b1a]/15 bg-[#fffafc] px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#3a1023]"
+                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider"
+                style={{
+                  backgroundColor: "var(--wt-hero-pill-bg)",
+                  borderColor: "var(--wt-hero-pill-border)",
+                  color: "var(--wt-hero-pill-text)",
+                }}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
                 Step {Math.min(3, activeStep + 1)} of 3
@@ -1723,12 +1885,17 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <div className="relative mt-10 pl-12">
               <div
                 aria-hidden="true"
-                className="absolute left-[17px] top-6 bottom-6 w-[2px] rounded-full bg-[#220914]/15 overflow-hidden"
+                className="absolute left-[17px] top-6 bottom-6 w-[2px] rounded-full overflow-hidden"
+                style={{ backgroundColor: "var(--wt-divider)" }}
               >
                 <div
                   ref={installSpineRef}
-                  className="h-full w-full origin-top bg-gradient-to-b from-[#ff4d7c] to-[#220914]"
-                  style={{ transform: "scaleY(0)", willChange: "transform" }}
+                  className="h-full w-full origin-top"
+                  style={{
+                    background: "var(--wt-spine)",
+                    transform: "scaleY(0)",
+                    willChange: "transform",
+                  }}
                 />
               </div>
 
@@ -1760,16 +1927,30 @@ export function GetAppClient({ release }: GetAppClientProps) {
                       onFocus={() => setActiveStep(i)}
                       className={`group relative rounded-2xl border px-5 py-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isCurrent
-                          ? "border-[#ff4d7c]/40 bg-[#fffafc]/90 shadow-[0_14px_32px_-20px_rgba(255,77,124,0.35)] translate-x-1"
-                          : "border-transparent hover:bg-[#fffafc]/50 hover:translate-x-1"
+                          ? "border-[#ff4d7c]/40 shadow-[0_14px_32px_-20px_rgba(255,77,124,0.35)] translate-x-1"
+                          : "border-transparent hover:translate-x-1"
                       }`}
+                      style={
+                        isCurrent
+                          ? { backgroundColor: "var(--wt-step-active-bg)" }
+                          : undefined
+                      }
                     >
                       <span
                         className={`absolute -left-12 top-4 flex h-9 w-9 items-center justify-center rounded-full border font-mono text-xs font-bold transition-all duration-500 ${
                           lit
                             ? "border-[#ff4d7c] bg-[#ff4d7c] text-white scale-110 shadow-[0_8px_20px_-6px_rgba(255,77,124,0.7)]"
-                            : "border-[#220914]/15 bg-[#fffafc] text-[#220914]/65"
+                            : ""
                         }`}
+                        style={
+                          !lit
+                            ? {
+                                borderColor: "var(--wt-divider)",
+                                backgroundColor: "var(--wt-step-idle-bg)",
+                                color: "var(--wt-step-idle-text)",
+                              }
+                            : undefined
+                        }
                       >
                         {isCurrent && (
                           <span
@@ -1783,10 +1964,16 @@ export function GetAppClient({ release }: GetAppClientProps) {
                           step.num
                         )}
                       </span>
-                      <h3 className="text-lg font-semibold text-[#220914]">
+                      <h3
+                        className="text-lg font-semibold"
+                        style={{ color: "var(--wt-lower-text)" }}
+                      >
                         {step.title}
                       </h3>
-                      <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#220914]/70">
+                      <p
+                        className="mt-1.5 text-[14.5px] leading-relaxed"
+                        style={{ color: "var(--wt-lower-muted)" }}
+                      >
                         {step.desc}
                       </p>
                     </li>
@@ -1802,19 +1989,39 @@ export function GetAppClient({ release }: GetAppClientProps) {
                 <div
                   data-bow-perch
                   data-bow-side="right"
-                  data-bow-dark="false"
-                  className="rounded-[24px] border border-[#220914]/10 bg-[#fffafc] p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(27,10,18,0.4)]"
+                  data-bow-dark={isDark ? "true" : "false"}
+                  className="rounded-[24px] border p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(27,10,18,0.45)]"
+                  style={{
+                    backgroundColor: "var(--wt-card-bg)",
+                    borderColor: "var(--wt-card-border)",
+                  }}
                 >
-                  <div className="flex items-start justify-between gap-4 border-b border-[#220914]/10 pb-5">
+                  <div
+                    className="flex items-start justify-between gap-4 border-b pb-5"
+                    style={{ borderColor: "var(--wt-card-divider)" }}
+                  >
                     <div>
-                      <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#220914]/55">
+                      <p
+                        className="font-mono text-[10.5px] uppercase tracking-[0.18em]"
+                        style={{ color: "var(--wt-card-muted)" }}
+                      >
                         Release Details
                       </p>
-                      <h3 className="mt-1 font-display text-2xl uppercase tracking-wide text-[#220914]">
+                      <h3
+                        className="mt-1 font-display text-2xl uppercase tracking-wide"
+                        style={{ color: "var(--wt-card-text)" }}
+                      >
                         PookieMovies.apk
                       </h3>
                     </div>
-                    <span className="rounded-full border border-[#1b0a12]/20 bg-[#1b0a12] px-3 py-1 font-mono text-[11px] font-medium text-[#f7dce6]">
+                    <span
+                      className="rounded-full border px-3 py-1 font-mono text-[11px] font-medium"
+                      style={{
+                        backgroundColor: "var(--wt-card-badge-bg)",
+                        borderColor: "var(--wt-card-badge-border)",
+                        color: "var(--wt-card-badge-text)",
+                      }}
+                    >
                       {release.version}
                     </span>
                   </div>
@@ -1830,10 +2037,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
                     ].map(([label, value]) => (
                       <div
                         key={label}
-                        className="flex items-center justify-between gap-4 py-3 border-b border-[#220914]/10 last:border-b-0"
+                        className="flex items-center justify-between gap-4 py-3 border-b last:border-b-0"
+                        style={{ borderColor: "var(--wt-card-divider)" }}
                       >
-                        <dt className="text-[#220914]/60">{label}</dt>
-                        <dd className="font-mono text-[12px] font-medium text-[#220914] text-right break-all">
+                        <dt style={{ color: "var(--wt-card-muted)" }}>{label}</dt>
+                        <dd
+                          className="font-mono text-[12px] font-medium text-right break-all"
+                          style={{ color: "var(--wt-card-text)" }}
+                        >
                           {value}
                         </dd>
                       </div>
@@ -1853,7 +2064,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
                       href={release.releaseUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#220914]/15 px-5 py-2.5 text-[13px] font-medium text-[#220914] transition hover:border-[#220914]/35 hover:bg-[#fcebf1]/60 active:scale-[0.98]"
+                      className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2.5 text-[13px] font-medium transition hover:opacity-90 active:scale-[0.98]"
+                      style={{
+                        borderColor: "var(--wt-card-border)",
+                        color: "var(--wt-card-text)",
+                      }}
                     >
                       <span>Open on GitHub</span>
                       <ArrowUpRight className="h-3.5 w-3.5 opacity-70 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1871,7 +2086,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
         <div data-gsap-stagger className="mb-9">
           <p
             data-gsap-item
-            className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#c8225a]"
+            className="font-mono text-[11px] uppercase tracking-[0.2em]"
+            style={{ color: "var(--wt-lower-accent)" }}
           >
             Questions
           </p>
@@ -1879,14 +2095,19 @@ export function GetAppClient({ release }: GetAppClientProps) {
             data-gsap-item
             data-bow-perch
             data-bow-side="right"
-            data-bow-dark="false"
-            className="mt-2 inline-block font-display text-4xl sm:text-5xl uppercase leading-none text-[#220914]"
+            data-bow-dark={isDark ? "true" : "false"}
+            className="mt-2 inline-block font-display text-4xl sm:text-5xl uppercase leading-none"
+            style={{ color: "var(--wt-lower-text)" }}
           >
             Good to know.
           </h2>
         </div>
 
-        <div data-gsap-line className="h-px bg-[#220914]/15" />
+        <div
+          data-gsap-line
+          className="h-px"
+          style={{ backgroundColor: "var(--wt-divider)" }}
+        />
         <div data-gsap-stagger>
           {FAQS.map((item, idx) => {
             const isOpen = openFaq === idx;
@@ -1894,7 +2115,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
               <div
                 key={item.q}
                 data-gsap-item
-                className="border-b border-[#220914]/15 last:border-b-0"
+                className="border-b last:border-b-0"
+                style={{ borderColor: "var(--wt-divider)" }}
               >
                 <button
                   type="button"
@@ -1902,15 +2124,26 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   aria-expanded={isOpen}
                   className="group flex w-full items-center justify-between gap-6 py-5 text-left"
                 >
-                  <span className="text-[15.5px] font-semibold text-[#220914] transition-colors group-hover:text-[#ff4d7c]">
+                  <span
+                    className="text-[15.5px] font-semibold transition-colors group-hover:text-[#ff4d7c]"
+                    style={{ color: "var(--wt-lower-text)" }}
+                  >
                     {item.q}
                   </span>
                   <span
                     className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
                       isOpen
                         ? "border-[#ff4d7c] bg-[#ff4d7c] text-white rotate-45"
-                        : "border-[#220914]/20 text-[#220914]/70 group-hover:border-[#ff4d7c] group-hover:text-[#ff4d7c]"
+                        : "group-hover:border-[#ff4d7c] group-hover:text-[#ff4d7c]"
                     }`}
+                    style={
+                      !isOpen
+                        ? {
+                            borderColor: "var(--wt-divider)",
+                            color: "var(--wt-lower-muted)",
+                          }
+                        : undefined
+                    }
                   >
                     <Plus className="h-3.5 w-3.5" strokeWidth={2.25} />
                   </span>
@@ -1920,7 +2153,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   data-open={isOpen ? "true" : "false"}
                 >
                   <div className="pkm-acc-inner">
-                    <p className="pb-5 pr-10 text-[14.5px] leading-[1.7] text-[#220914]/70">
+                    <p
+                      className="pb-5 pr-10 text-[14.5px] leading-[1.7]"
+                      style={{ color: "var(--wt-lower-muted)" }}
+                    >
                       {item.a}
                     </p>
                   </div>
@@ -1929,7 +2165,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
             );
           })}
         </div>
-        <div data-gsap-line className="h-px bg-[#220914]/15" />
+        <div
+          data-gsap-line
+          className="h-px"
+          style={{ backgroundColor: "var(--wt-divider)" }}
+        />
       </section>
 
       {/* CLOSING CALL TO ACTION (festive snowbank & evergreen trees) */}
@@ -1939,8 +2179,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
           data-bow-perch
           data-bow-side="right"
           data-bow-dark="true"
-          className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#2b0c1a] px-6 pt-16 pb-20 sm:px-14 sm:pt-20 sm:pb-24 text-center text-[#fff8fb] shadow-[0_32px_80px_-28px_rgba(27,10,18,0.55)]"
+          className="relative overflow-hidden rounded-[32px] border border-white/15 px-6 pt-16 pb-20 sm:px-14 sm:pt-20 sm:pb-24 text-center shadow-[0_32px_80px_-28px_rgba(27,10,18,0.55)]"
           style={{
+            backgroundColor: "var(--wt-cta-bg)",
+            color: "var(--wt-cta-text)",
             backgroundImage:
               "radial-gradient(ellipse 68% 58% at 50% 0%, rgba(255,77,124,0.28), transparent 65%), radial-gradient(ellipse 46% 48% at 15% 100%, rgba(29,92,70,0.24), transparent 65%), radial-gradient(ellipse 46% 48% at 85% 100%, rgba(29,92,70,0.24), transparent 65%)",
           }}
@@ -1983,7 +2225,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
               tonight.
             </span>
           </h2>
-          <p className="relative mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[#ffe8f2]/80">
+          <p
+            className="relative mx-auto mt-4 max-w-md text-[15px] leading-relaxed"
+            style={{ color: "var(--wt-cta-muted)" }}
+          >
             Free, lightweight, and built without ads for phones and tablets.
           </p>
           <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
@@ -2002,7 +2247,12 @@ export function GetAppClient({ release }: GetAppClientProps) {
               href="https://github.com/giri20007/PookieMovies"
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#3a1224] px-6 py-3.5 text-[14px] font-medium text-[#f7dce6] transition hover:border-white/45 hover:bg-[#49172e] hover:-translate-y-0.5 active:scale-[0.97]"
+              className="group inline-flex items-center gap-1.5 rounded-full border px-6 py-3.5 text-[14px] font-medium transition hover:opacity-90 hover:-translate-y-0.5 active:scale-[0.97]"
+              style={{
+                backgroundColor: "var(--wt-cta-sec-bg)",
+                borderColor: "var(--wt-cta-sec-border)",
+                color: "var(--wt-cta-sec-text)",
+              }}
             >
               <span>Source on GitHub</span>
               <ArrowUpRight className="h-4 w-4 opacity-70 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -2012,7 +2262,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
       </section>
 
       <div data-footer-wrap className="px-5 pb-10">
-        <PookieMFooter tone="light" holiday />
+        <PookieMFooter tone={mode} holiday />
       </div>
 
       {/* Screenshot Lightbox with Swipe & Prev/Next controls */}

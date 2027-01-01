@@ -1478,11 +1478,12 @@ movi-player::part(center-play) {
   }
 }
 
-/* Locked Fade (Twilight Blush) Winter Theme for /get-app (removes fixed .paper SVG layer for zero lag) */
+/* /get-app Winter Modes: Fade (Light, default) & Berry (Dark) — hides fixed .paper SVG layer for zero lag */
 body.winter-night {
   background-image: none !important;
-  background-color: #d982a4 !important;
-  color: #fff9fc;
+  background-color: var(--wt-bg, #d982a4) !important;
+  color: var(--wt-hero-text, #fff9fc);
+  transition: background-color 0.28s ease;
 }
 
 body.winter-night .paper {
@@ -1490,12 +1491,133 @@ body.winter-night .paper {
 }
 
 html.winter-night {
-  background-color: #b54572 !important;
+  background-color: var(--wt-top-bg, #b54572) !important;
+  transition: background-color 0.28s ease;
+}
+
+html[data-winter-mode="light"],
+[data-winter-mode="light"] {
+  --wt-top-bg: #b54572;
+  --wt-bg: #d982a4;
+  --wt-sky:
+    radial-gradient(ellipse 80% 34% at 50% 0%, rgba(255, 232, 240, 0.28) 0%, transparent 60%),
+    linear-gradient(180deg, #b54572 0%, #c9648d 26%, #e7b2c7 58%, #f6dae6 100%);
+  --wt-hero-text: #fff9fc;
+  --wt-hero-muted: rgba(255, 246, 250, 0.92);
+  --wt-hero-pill-bg: #fffafc;
+  --wt-hero-pill-border: rgba(45, 11, 26, 0.14);
+  --wt-hero-pill-text: #3a1023;
+  --wt-watermark: rgba(255, 250, 252, 0.09);
+  --wt-spec-text: #fff9fc;
+  --wt-spec-muted: rgba(255, 242, 247, 0.88);
+  --wt-spec-line: rgba(255, 255, 255, 0.3);
+  --wt-lower-text: #220914;
+  --wt-lower-muted: rgba(34, 9, 20, 0.72);
+  --wt-lower-accent: #c8225a;
+  --wt-divider: rgba(34, 9, 20, 0.16);
+  --wt-card-bg: #fffafc;
+  --wt-card-border: rgba(34, 9, 20, 0.12);
+  --wt-card-text: #220914;
+  --wt-card-muted: rgba(34, 9, 20, 0.66);
+  --wt-card-divider: rgba(34, 9, 20, 0.12);
+  --wt-card-badge-bg: #1b0a12;
+  --wt-card-badge-border: rgba(27, 10, 18, 0.2);
+  --wt-card-badge-text: #f7dce6;
+  --wt-stage-bg: #2a0b19;
+  --wt-cta-bg: #2b0c1a;
+  --wt-cta-text: #fff8fb;
+  --wt-cta-muted: rgba(255, 232, 242, 0.82);
+  --wt-btn-bg: #ff3c72;
+  --wt-btn-hover: #e62b60;
+  --wt-btn-border: rgba(27, 10, 18, 0.35);
+  --wt-sec-bg: #fffafc;
+  --wt-sec-border: rgba(34, 9, 20, 0.18);
+  --wt-sec-text: #220914;
+  --wt-step-idle-bg: #fffafc;
+  --wt-step-idle-text: rgba(34, 9, 20, 0.65);
+  --wt-step-active-bg: rgba(255, 250, 252, 0.92);
+  --wt-tab-bg: #fffafc;
+  --wt-tab-idle: rgba(34, 9, 20, 0.7);
+  --wt-progress: linear-gradient(90deg, #ff4d7c, #fff8fb, #220914);
+  --wt-spine: linear-gradient(180deg, #ff4d7c, #220914);
+  --wt-toggle-bg: rgba(42, 11, 25, 0.88);
+  --wt-toggle-border: rgba(255, 255, 255, 0.28);
+  --wt-toggle-knob: #fffafc;
+  --wt-toggle-icon-active: #c8225a;
+  --wt-toggle-icon-idle: rgba(255, 246, 250, 0.72);
+  --wt-ghost-hover: rgba(252, 235, 241, 0.6);
+  --wt-cta-sec-bg: #3a1224;
+  --wt-cta-sec-border: rgba(255, 255, 255, 0.22);
+  --wt-cta-sec-text: #f7dce6;
+}
+
+html[data-winter-mode="dark"],
+[data-winter-mode="dark"] {
+  --wt-top-bg: #8b2d52;
+  --wt-bg: #6a213f;
+  --wt-sky:
+    radial-gradient(ellipse 85% 44% at 50% -4%, rgba(255, 118, 160, 0.32) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 38% at 88% 18%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+    linear-gradient(180deg, #8b2d52 0%, #6d2241 44%, #4f172f 100%);
+  --wt-hero-text: #fff8fb;
+  --wt-hero-muted: rgba(255, 236, 244, 0.86);
+  --wt-hero-pill-bg: #4d172e;
+  --wt-hero-pill-border: rgba(255, 255, 255, 0.24);
+  --wt-hero-pill-text: #fff2f7;
+  --wt-watermark: rgba(255, 248, 251, 0.055);
+  --wt-spec-text: #fff8fb;
+  --wt-spec-muted: rgba(255, 228, 240, 0.74);
+  --wt-spec-line: rgba(255, 255, 255, 0.22);
+  --wt-lower-text: #fff8fb;
+  --wt-lower-muted: rgba(255, 230, 241, 0.78);
+  --wt-lower-accent: #ff9ec0;
+  --wt-divider: rgba(255, 255, 255, 0.2);
+  --wt-card-bg: #421327;
+  --wt-card-border: rgba(255, 255, 255, 0.2);
+  --wt-card-text: #fff8fb;
+  --wt-card-muted: rgba(255, 228, 240, 0.74);
+  --wt-card-divider: rgba(255, 255, 255, 0.14);
+  --wt-card-badge-bg: rgba(255, 77, 124, 0.22);
+  --wt-card-badge-border: rgba(255, 168, 198, 0.45);
+  --wt-card-badge-text: #ffe0eb;
+  --wt-stage-bg: #360f20;
+  --wt-cta-bg: #3b1023;
+  --wt-cta-text: #fff8fb;
+  --wt-cta-muted: rgba(255, 232, 242, 0.84);
+  --wt-btn-bg: #ff4d7c;
+  --wt-btn-hover: #f23d6f;
+  --wt-btn-border: rgba(255, 255, 255, 0.35);
+  --wt-sec-bg: #4b162c;
+  --wt-sec-border: rgba(255, 255, 255, 0.28);
+  --wt-sec-text: #fff5f9;
+  --wt-step-idle-bg: #49152b;
+  --wt-step-idle-text: rgba(255, 232, 242, 0.75);
+  --wt-step-active-bg: #4a152c;
+  --wt-tab-bg: #431328;
+  --wt-tab-idle: rgba(255, 232, 242, 0.76);
+  --wt-progress: linear-gradient(90deg, #ff7aa0, #fff8fb, #ff4d7c);
+  --wt-spine: linear-gradient(180deg, #ff7aa0, #fff8fb);
+  --wt-toggle-bg: rgba(255, 248, 251, 0.16);
+  --wt-toggle-border: rgba(255, 255, 255, 0.28);
+  --wt-toggle-knob: #fff8fb;
+  --wt-toggle-icon-active: #6d2241;
+  --wt-toggle-icon-idle: rgba(255, 248, 251, 0.78);
+  --wt-ghost-hover: rgba(255, 255, 255, 0.08);
+  --wt-cta-sec-bg: #4f1830;
+  --wt-cta-sec-border: rgba(255, 255, 255, 0.24);
+  --wt-cta-sec-text: #ffeaf2;
 }
 
 .pkm-winter-sky {
-  background-color: #d982a4;
-  background-image:
-    radial-gradient(ellipse 80% 34% at 50% 0%, rgba(255, 232, 240, 0.28) 0%, transparent 60%),
-    linear-gradient(180deg, #b54572 0%, #c9648d 26%, #e7b2c7 58%, #f6dae6 100%);
+  background-color: var(--wt-bg, #d982a4);
+  background-image: var(--wt-sky);
+  transition: background-color 0.28s ease;
+}
+
+/* Signature PookieM outlined rose "M" so the brand wordmark pops cleanly on pink/berry backgrounds */
+.pkm-logo-m {
+  color: #ff4d7c;
+  -webkit-text-stroke: 1.4px #1b0a12;
+  paint-order: stroke fill;
+  text-shadow: 0 2.5px 0 rgba(27, 10, 18, 0.55);
 }
