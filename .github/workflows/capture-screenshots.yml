@@ -38,8 +38,10 @@ jobs:
           from PIL import Image
 
           BASE = "https://pookiemovies.vercel.app"
-          OUT = "docs/assets"
-          os.makedirs(OUT, exist_ok=True)
+          DOCS_OUT = "docs/assets"
+          SHOW_OUT = "public/showcase"
+          os.makedirs(DOCS_OUT, exist_ok=True)
+          os.makedirs(SHOW_OUT, exist_ok=True)
 
           def wait_settled(page, extra=2.5):
               try:
@@ -48,69 +50,112 @@ jobs:
                   pass
               time.sleep(extra)
 
-          with sync_playwright() as p:
-              browser = p.chromium.launch(headless=True)
-
-              # 1. Tablet / Landscape (1440x900)
-              ctx_d = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1.5, user_agent="Mozilla/5.0 PookieMoviesApp/1.0")
-              page = ctx_d.new_page()
-              page.goto(BASE, wait_until="domcontentloaded", timeout=45000)
-              wait_settled(page, 4.0)
-
-              # Dismiss onboarding modal if visible so homepage snaps show cleanly
+          def dismiss_popups(page):
               try:
                   for txt in ["Skip", "Get Started", "Maybe later", "Close", "Explore"]:
                       btn = page.get_by_role("button", name=txt)
                       if btn.count() > 0 and btn.first.is_visible():
                           btn.first.click()
-                          time.sleep(0.8)
+                          time.sleep(0.7)
               except Exception:
                   pass
 
-              # Capture desktop hero
-              hero_bytes = page.screenshot(path=f"{OUT}/snap-desktop-home.png", full_page=False)
+          def save_shot(page, show_name, docs_name=None):
+              raw = page.screenshot(full_page=False)
+              img = Image.open(io.BytesIO(raw)).convert("RGB")
+              img.save(f"{SHOW_OUT}/{show_name}", format="PNG", optimize=True)
+              if docs_name:
+                  img.save(f"{DOCS_OUT}/{docs_name}", format="PNG", optimize=True)
+              print(f"Saved {show_name} ({img.size[0]}x{img.size[1]})")
+              return raw
 
-              # Scroll smoothly and collect walkthrough frames
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+
+              # 1. Tablet / Landscape (1440x900)
+              ctx_d = browser.new_context(
+                  viewport={"width": 1440, "height": 900},
+                  device_scale_factor=1.0,
+                  user_agent="Mozilla/5.0 PookieMoviesApp/1.0",
+              )
+              page = ctx_d.new_page()
+              page.goto(BASE, wait_until="domcontentloaded", timeout=45000)
+              wait_settled(page, 4.0)
+              dismiss_popups(page)
+
+              hero_bytes = save_shot(page, "tablet-home.png", "snap-desktop-home.png")
               frames = [Image.open(io.BytesIO(hero_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS)]
 
-              page.evaluate("window.scrollTo(0, 720)")
+              # Grab first real movie link for detail captures
+              movie_href = None
+              try:
+                  loc = page.locator("a[href^='/movie/']").first
+                  if loc.count() > 0:
+                      movie_href = loc.get_attribute("href")
+              except Exception:
+                  pass
+
+              # Scroll down for distinct catalog rows
+              page.evaluate("window.scrollTo(0, 740)")
               time.sleep(1.8)
-              mid_bytes = page.screenshot(path=f"{OUT}/snap-desktop-rows.png", full_page=False)
+              mid_bytes = save_shot(page, "tablet-rows.png", "snap-desktop-rows.png")
               frames.append(Image.open(io.BytesIO(mid_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
 
-              page.evaluate("window.scrollTo(0, 1500)")
+              page.evaluate("window.scrollTo(0, 1580)")
               time.sleep(1.8)
-              low_bytes = page.screenshot(path=f"{OUT}/snap-desktop-browse.png", full_page=False)
+              low_bytes = save_shot(page, "tablet-browse.png", "snap-desktop-browse.png")
               frames.append(Image.open(io.BytesIO(low_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
 
-              # Try opening a movie detail page
-              page.evaluate("window.scrollTo(0, 0)")
-              time.sleep(1.0)
+              # Search view
               try:
-                  movie_link = page.locator("a[href^='/movie/']").first
-                  if movie_link.count() > 0:
-                      href = movie_link.get_attribute("href")
-                      page.goto(f"{BASE}{href}", wait_until="domcontentloaded", timeout=35000)
-                      wait_settled(page, 3.5)
-                      det_bytes = page.screenshot(path=f"{OUT}/snap-desktop-detail.png", full_page=False)
-                      frames.append(Image.open(io.BytesIO(det_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
+                  page.goto(f"{BASE}/?tab=search", wait_until="domcontentloaded", timeout=35000)
+                  wait_settled(page, 2.8)
+                  dismiss_popups(page)
+                  save_shot(page, "tablet-search.png")
               except Exception as e:
-                  print("Detail capture skipped:", e)
+                  print("Search capture skipped:", e)
+
+              # Library / Watchlist view
+              try:
+                  page.goto(f"{BASE}/?tab=library", wait_until="domcontentloaded", timeout=35000)
+                  wait_settled(page, 2.8)
+                  dismiss_popups(page)
+                  save_shot(page, "tablet-library.png")
+              except Exception as e:
+                  print("Library capture skipped:", e)
+
+              # Downloads view
+              try:
+                  page.goto(f"{BASE}/?tab=downloads", wait_until="domcontentloaded", timeout=35000)
+                  wait_settled(page, 2.8)
+                  dismiss_popups(page)
+                  save_shot(page, "tablet-downloads.png")
+              except Exception as e:
+                  print("Downloads capture skipped:", e)
+
+              # Movie detail page
+              if movie_href:
+                  try:
+                      page.goto(f"{BASE}{movie_href}", wait_until="domcontentloaded", timeout=35000)
+                      wait_settled(page, 3.5)
+                      det_bytes = save_shot(page, "tablet-detail.png", "snap-desktop-detail.png")
+                      frames.append(Image.open(io.BytesIO(det_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
+                  except Exception as e:
+                      print("Detail capture skipped:", e)
 
               # Onboarding page
               try:
                   page.goto(f"{BASE}/onboarding", wait_until="domcontentloaded", timeout=35000)
                   wait_settled(page, 3.0)
-                  onb_bytes = page.screenshot(path=f"{OUT}/snap-desktop-onboarding.png", full_page=False)
+                  onb_bytes = save_shot(page, "tablet-onboarding.png", "snap-desktop-onboarding.png")
                   frames.append(Image.open(io.BytesIO(onb_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
               except Exception as e:
                   print("Onboarding capture skipped:", e)
 
-              # Save animated GIF walkthrough (quantized for crisp small size on GitHub)
               if len(frames) >= 2:
                   q_frames = [f.quantize(colors=128, method=Image.MEDIANCUT) for f in frames]
                   q_frames[0].save(
-                      f"{OUT}/app-walkthrough.gif",
+                      f"{DOCS_OUT}/app-walkthrough.gif",
                       save_all=True,
                       append_images=q_frames[1:],
                       duration=2200,
@@ -120,36 +165,52 @@ jobs:
               ctx_d.close()
 
               # 2. Mobile APK-like viewport (390x844)
-              ctx_m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (Linux; Android 14) PookieMoviesApp/1.0")
+              ctx_m = browser.new_context(
+                  viewport={"width": 390, "height": 844},
+                  device_scale_factor=1.5,
+                  is_mobile=True,
+                  has_touch=True,
+                  user_agent="Mozilla/5.0 (Linux; Android 14) PookieMoviesApp/1.0",
+              )
               mp = ctx_m.new_page()
               mp.goto(BASE, wait_until="domcontentloaded", timeout=45000)
               wait_settled(mp, 4.0)
-              try:
-                  for txt in ["Skip", "Get Started", "Maybe later", "Close", "Explore"]:
-                      btn = mp.get_by_role("button", name=txt)
-                      if btn.count() > 0 and btn.first.is_visible():
-                          btn.first.click()
-                          time.sleep(0.8)
-              except Exception:
-                  pass
-              mp.screenshot(path=f"{OUT}/snap-mobile-home.png", full_page=False)
-              mp.evaluate("window.scrollTo(0, 650)")
-              time.sleep(1.5)
-              mp.screenshot(path=f"{OUT}/snap-mobile-rows.png", full_page=False)
-              ctx_m.close()
+              dismiss_popups(mp)
 
+              save_shot(mp, "mobile-home.png", "snap-mobile-home.png")
+
+              mp.evaluate("window.scrollTo(0, 680)")
+              time.sleep(1.5)
+              save_shot(mp, "mobile-rows.png", "snap-mobile-rows.png")
+
+              if movie_href:
+                  try:
+                      mp.goto(f"{BASE}{movie_href}", wait_until="domcontentloaded", timeout=35000)
+                      wait_settled(mp, 3.2)
+                      save_shot(mp, "mobile-detail.png")
+                  except Exception as e:
+                      print("Mobile detail capture skipped:", e)
+
+              try:
+                  mp.goto(f"{BASE}/onboarding", wait_until="domcontentloaded", timeout=35000)
+                  wait_settled(mp, 2.8)
+                  save_shot(mp, "mobile-onboarding.png")
+              except Exception as e:
+                  print("Mobile onboarding capture skipped:", e)
+
+              ctx_m.close()
               browser.close()
-          print("Captured files:", sorted(os.listdir(OUT)))
+          print("Showcase files:", sorted(os.listdir(SHOW_OUT)))
           EOF
 
-      - name: Commit & push screenshots to docs/assets
+      - name: Commit & push screenshots to docs/assets and public/showcase
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/assets/*.png docs/assets/*.gif || true
+          git add docs/assets/*.png docs/assets/*.gif public/showcase/*.png || true
           if git diff --cached --quiet; then
             echo "No screenshot changes to commit."
           else
-            git commit -m "docs: update live app screenshots and walkthrough GIF [skip ci]"
+            git commit -m "docs: refresh unique live app screenshots [skip ci]"
             git push origin HEAD:main
           fi

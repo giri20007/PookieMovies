@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, X } from "lucide-react";
 
 interface PookieMHeaderProps {
   bowAnchorRef?: React.RefObject<HTMLSpanElement>;
@@ -75,6 +75,7 @@ interface PookieMFooterProps {
   bowAnchorRef?: React.RefObject<HTMLSpanElement>;
   tone?: "light" | "dark";
   holiday?: boolean;
+  githubUrl?: string;
 }
 
 type FooterInfoTab = "dmca" | "support" | "privacy" | "terms";
@@ -120,18 +121,24 @@ export function PookieMFooter({
   bowAnchorRef,
   tone = "light",
   holiday = false,
+  githubUrl,
 }: PookieMFooterProps) {
   const [openTab, setOpenTab] = useState<FooterInfoTab | null>(null);
   const activeInfo = openTab ? FOOTER_INFO[openTab] : null;
   const isDark = tone === "dark";
 
+  const scrollUp = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <>
-      <footer className="max-w-4xl mx-auto w-full px-4 sm:px-8 pt-14 pb-8 flex flex-col items-center justify-center text-center select-none">
+      <footer className="mx-auto w-full max-w-3xl px-5 pt-14 pb-10 flex flex-col items-center text-center select-none">
+        {/* Iconic centered PookieM wordmark (refined clean scale) */}
         <div
           aria-label="PookieM"
-          className={`font-display text-6xl sm:text-8xl md:text-9xl tracking-wide leading-none ${
-            isDark ? "text-[#fff7fa]" : "text-[#1b0a12]"
+          className={`font-display text-5xl sm:text-7xl tracking-wide leading-none ${
+            isDark ? "text-[#fff8fb]" : "text-[#1b0a12]"
           }`}
         >
           <span className="relative inline-block">
@@ -176,47 +183,100 @@ export function PookieMFooter({
           </span>
         </div>
 
-        {/* Clean Footer Links & Notice */}
-        <div className="mt-6 w-full max-w-md flex flex-col items-center gap-3">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {(
-              [
-                { id: "dmca", label: "DMCA" },
-                { id: "support", label: "Support" },
-                { id: "privacy", label: "Privacy" },
-                { id: "terms", label: "Terms" },
-              ] as const
-            ).map((item) => (
+        <p
+          className={`mt-3 text-[13px] ${
+            isDark ? "text-[#ffe6ef]/70" : "text-[#220914]/60"
+          }`}
+        >
+          Watch together, download offline, zero ads.
+        </p>
+
+        {/* Clean single-row text links (no bulky pills or boxes) */}
+        <nav
+          aria-label="Footer links"
+          className={`mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[12.5px] font-medium ${
+            isDark ? "text-[#ffe6ef]/80" : "text-[#220914]/70"
+          }`}
+        >
+          {(
+            [
+              { id: "dmca", label: "DMCA" },
+              { id: "support", label: "Support" },
+              { id: "privacy", label: "Privacy" },
+              { id: "terms", label: "Terms" },
+            ] as const
+          ).map((item, idx) => (
+            <React.Fragment key={item.id}>
+              {idx > 0 && (
+                <span aria-hidden="true" className="opacity-35">
+                  ·
+                </span>
+              )}
               <button
-                key={item.id}
                 type="button"
                 onClick={() => setOpenTab(item.id)}
-                className={`px-3.5 py-1 rounded-full border text-xs font-semibold transition-all active:scale-95 ${
-                  isDark
-                    ? "bg-[#220e18] hover:bg-[#ff4d7c] text-[#f7dce6]/85 hover:text-[#fffafc] border-white/15 hover:border-[#ff4d7c]"
-                    : "bg-[#fffafc]/85 hover:bg-[#ff4d7c] text-[#1b0a12]/80 hover:text-[#fffafc] border-[#1b0a12]/20 hover:border-[#1b0a12]"
+                className={`transition-colors ${
+                  isDark ? "hover:text-white" : "hover:text-[#c8225a]"
                 }`}
               >
                 {item.label}
               </button>
-            ))}
-          </div>
+            </React.Fragment>
+          ))}
+          {githubUrl && (
+            <>
+              <span aria-hidden="true" className="opacity-35">
+                ·
+              </span>
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-0.5 transition-colors ${
+                  isDark ? "hover:text-white" : "hover:text-[#c8225a]"
+                }`}
+              >
+                <span>GitHub</span>
+                <ArrowUpRight className="h-3 w-3 opacity-65" />
+              </a>
+            </>
+          )}
+        </nav>
 
-          <p
-            className={`text-[11px] leading-relaxed max-w-sm ${
-              isDark ? "text-[#f7dce6]/60" : "text-[#1b0a12]/55"
-            }`}
-          >
-            PookieM does not store any files on its servers. All media links are indexed from external public sources.
-          </p>
+        <div
+          aria-hidden="true"
+          className={`mt-6 h-px w-20 ${
+            isDark ? "bg-white/20" : "bg-[#220914]/15"
+          }`}
+        />
 
-          <p
-            className={`text-[11px] font-medium ${
-              isDark ? "text-[#f7dce6]/45" : "text-[#1b0a12]/40"
-            }`}
-          >
-            © {new Date().getFullYear()} PookieM
-          </p>
+        <div
+          className={`mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] ${
+            isDark ? "text-[#ffe6ef]/55" : "text-[#220914]/50"
+          }`}
+        >
+          <span>© {new Date().getFullYear()} PookieM</span>
+          <span aria-hidden="true" className="opacity-50">
+            ·
+          </span>
+          <span>No media files hosted on our servers</span>
+          {githubUrl && (
+            <>
+              <span aria-hidden="true" className="opacity-50">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={scrollUp}
+                className={`inline-flex items-center gap-0.5 font-medium transition-colors ${
+                  isDark ? "hover:text-white" : "hover:text-[#c8225a]"
+                }`}
+              >
+                <span>Top</span>
+                <ArrowUp className="h-3 w-3" />
+              </button>
+            </>
+          )}
         </div>
       </footer>
 
