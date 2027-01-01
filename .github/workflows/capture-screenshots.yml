@@ -106,20 +106,24 @@ jobs:
               low_bytes = save_shot(page, "tablet-browse.png", "snap-desktop-browse.png")
               frames.append(Image.open(io.BytesIO(low_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
 
-              # Search view
+              # Search view (explicitly reset scrollY to 0)
               try:
                   page.goto(f"{BASE}/?tab=search", wait_until="domcontentloaded", timeout=35000)
                   wait_settled(page, 2.8)
                   dismiss_popups(page)
+                  page.evaluate("window.scrollTo(0, 0)")
+                  time.sleep(0.8)
                   save_shot(page, "tablet-search.png")
               except Exception as e:
                   print("Search capture skipped:", e)
 
-              # Library / Watchlist view
+              # Library / Watchlist view (explicitly reset scrollY to 0)
               try:
                   page.goto(f"{BASE}/?tab=library", wait_until="domcontentloaded", timeout=35000)
                   wait_settled(page, 2.8)
                   dismiss_popups(page)
+                  page.evaluate("window.scrollTo(0, 0)")
+                  time.sleep(0.8)
                   save_shot(page, "tablet-library.png")
               except Exception as e:
                   print("Library capture skipped:", e)
@@ -129,17 +133,24 @@ jobs:
                   page.goto(f"{BASE}/?tab=downloads", wait_until="domcontentloaded", timeout=35000)
                   wait_settled(page, 2.8)
                   dismiss_popups(page)
+                  page.evaluate("window.scrollTo(0, 0)")
+                  time.sleep(0.8)
                   save_shot(page, "tablet-downloads.png")
               except Exception as e:
                   print("Downloads capture skipped:", e)
 
-              # Movie detail page
+              # Movie detail page + scrolled Stream Quality Files list
               if movie_href:
                   try:
                       page.goto(f"{BASE}{movie_href}", wait_until="domcontentloaded", timeout=35000)
                       wait_settled(page, 3.5)
+                      page.evaluate("window.scrollTo(0, 0)")
+                      time.sleep(0.6)
                       det_bytes = save_shot(page, "tablet-detail.png", "snap-desktop-detail.png")
                       frames.append(Image.open(io.BytesIO(det_bytes)).convert("RGB").resize((960, 600), Image.LANCZOS))
+                      page.evaluate("window.scrollTo(0, 680)")
+                      time.sleep(1.2)
+                      save_shot(page, "tablet-files.png")
                   except Exception as e:
                       print("Detail capture skipped:", e)
 
