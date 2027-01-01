@@ -1621,3 +1621,90 @@ html[data-winter-mode="dark"],
   paint-order: stroke fill;
   text-shadow: 0 2.5px 0 rgba(27, 10, 18, 0.55);
 }
+
+/* Real 3D hinged-wing PookieM butterflies for /get-app (zero layout-reflow overhead) */
+@keyframes pkmBfFlapL {
+  from { transform: rotateY(8deg); }
+  to { transform: rotateY(70deg); }
+}
+
+@keyframes pkmBfFlapR {
+  from { transform: rotateY(-8deg); }
+  to { transform: rotateY(-70deg); }
+}
+
+@keyframes pkmBfRestL {
+  0%, 70%, 100% { transform: rotateY(22deg); }
+  85% { transform: rotateY(54deg); }
+}
+
+@keyframes pkmBfRestR {
+  0%, 70%, 100% { transform: rotateY(-22deg); }
+  85% { transform: rotateY(-54deg); }
+}
+
+.pkm-bf {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 30;
+  perspective: 300px;
+  transform-style: preserve-3d;
+  transition: opacity 0.35s ease;
+  filter: drop-shadow(0 4px 8px rgba(27, 10, 18, 0.32));
+  will-change: transform, opacity;
+}
+
+.pkm-bf[data-dark="true"] {
+  filter: drop-shadow(0 0 10px rgba(255, 118, 160, 0.52))
+    drop-shadow(0 4px 10px rgba(0, 0, 0, 0.38));
+}
+
+.pkm-bf-l,
+.pkm-bf-r,
+.pkm-bf-body {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+
+.pkm-bf-l {
+  left: 0;
+  width: 50%;
+  transform-origin: right center;
+  animation: pkmBfFlapL var(--bf-t, 0.22s) ease-in-out infinite alternate;
+}
+
+.pkm-bf-r {
+  left: 50%;
+  width: 50%;
+  transform-origin: left center;
+  animation: pkmBfFlapR var(--bf-t, 0.22s) ease-in-out infinite alternate;
+}
+
+.pkm-bf[data-rest="true"] .pkm-bf-l {
+  animation: pkmBfRestL 3.6s ease-in-out infinite;
+}
+
+.pkm-bf[data-rest="true"] .pkm-bf-r {
+  animation: pkmBfRestR 3.6s ease-in-out infinite;
+}
+
+.pkm-bf-l svg {
+  transform: scaleX(-1);
+}
+
+.pkm-bf-body {
+  left: 0;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkm-bf,
+  .pkm-bf-l,
+  .pkm-bf-r {
+    animation: none !important;
+    display: none !important;
+  }
+}

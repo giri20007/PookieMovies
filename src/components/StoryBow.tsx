@@ -1,287 +1,225 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 
 interface StoryBowProps {
-  /** Force luminous aura over dark mode (Berry) everywhere */
+  /** Force luminous rose aura over dark mode (Berry) everywhere */
   alwaysDark?: boolean;
 }
 
-interface ActivePerch {
-  el: HTMLElement;
-  useLeft: boolean;
-  tilt: number;
-  scale: number;
-  dark: boolean;
-  docX: number;
-  docY: number;
+interface DocBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
 }
 
-const TRAIL_COUNT = 4;
+interface Butterfly {
+  x: number;
+  y: number;
+  angle: number;
+  speed: number;
+  size: number;
+  goalX: number;
+  goalY: number;
+  restUntil: number;
+  nextRestAt: number;
+  restDocX: number | null;
+  restDocY: number | null;
+  lastDark: boolean;
+  gradId: string;
+  flapDur: number;
+  resting: boolean;
+  faded: boolean;
+  phase: number;
+}
+
+const FADE_OVER_TEXT = 0.22;
+
+function ButterflyWing({ gradId }: { gradId: string }) {
+  return (
+    <svg
+      viewBox="0 0 50 100"
+      width="100%"
+      height="100%"
+      className="overflow-visible block"
+    >
+      <g
+        fill={`url(#${gradId})`}
+        stroke="#1b0a12"
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      >
+        <path d="M1 48C6 20 26 4 47 8C53 24 40 47 1 52Z" />
+        <path d="M1 51C28 46 48 62 40 78C34 97 9 90 1 58Z" />
+      </g>
+      <path
+        d="M2 49L38 16M2 49L42 31M2 54L34 76M2 54L18 82"
+        stroke="#1b0a12"
+        strokeWidth="1.05"
+        strokeOpacity="0.65"
+        fill="none"
+      />
+      <g fill="#fffafc">
+        <circle cx="42" cy="14" r="2.2" />
+        <circle cx="44" cy="22" r="1.5" />
+        <circle cx="35" cy="83" r="2" />
+      </g>
+    </svg>
+  );
+}
+
+function ButterflyBody() {
+  return (
+    <svg viewBox="0 0 100 100" width="100%" height="100%" className="block">
+      <ellipse cx="50" cy="54" rx="3.2" ry="23" fill="#1b0a12" />
+      <circle cx="50" cy="30" r="4.2" fill="#1b0a12" />
+      <path
+        d="M49 28Q44 14 36 11M51 28Q56 14 64 11"
+        stroke="#f4c76b"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx="36" cy="11" r="1.5" fill="#f4c76b" />
+      <circle cx="64" cy="11" r="1.5" fill="#f4c76b" />
+    </svg>
+  );
+}
 
 /**
- * Living PookieM butterfly/bow matching the main app's playful random-perching behavior:
- * - Picks visible cards, device frames, buttons, and headlines marked [data-bow-perch]
- * - Lands gently on their top-left or top-right corner with resting wing breathing
- * - Spontaneously hops to another random visible element every 3.4-5.4 seconds
- * - Follows scroll gracefully and lands on a nearby visible perch ~280ms after scrolling stops
- * - Tap/click makes it twirl with a sparkle burst and flutter away to a new random perch
- *
- * Performance: zero getBoundingClientRect() calls inside the rAF loop; only measures on hop/scroll-end.
+ * 3D hinged-wing PookieM butterfly flock:
+ * - True perspective rotateY() flapping wings with veined rose/blush/pearl gradients & gold antennae
+ * - Head-first curved steering using atan2(dy, dx) + gentle sinusoidal bob
+ * - Automatically fades over headlines & paragraphs using CACHED document-space rects (zero rAF layout thrashing)
+ * - Occasionally rests on visible [data-bow-perch] corners with slow resting wing-breathing
+ * - 2 butterflies on mobile, 3 on desktop; <=60fps paced, pauses on hidden tab, respects prefers-reduced-motion
  */
 export function StoryBow({ alwaysDark = false }: StoryBowProps) {
-  const bowRef = useRef<HTMLButtonElement>(null);
-  const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const hopTriggerRef = useRef<(() => void) | null>(null);
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
   const alwaysDarkRef = useRef(alwaysDark);
   alwaysDarkRef.current = alwaysDark;
-  const [burstKey, setBurstKey] = useState(0);
-  const [showBurst, setShowBurst] = useState(false);
-
-  const stateRef = useRef({
-    curX: -100,
-    curY: -100,
-    startX: -100,
-    startY: -100,
-    targetX: -100,
-    targetY: -100,
-    flightStart: 0,
-    flightDur: 900,
-    arcDir: 1,
-    arcAmp: 46,
-    inFlight: false,
-    curRot: 0,
-    targetRot: -12,
-    curScale: 1,
-    targetScale: 1,
-    curDark: true,
-    initialized: false,
-    trail: Array.from({ length: TRAIL_COUNT }, () => ({ x: -100, y: -100 })),
-    lastClickTime: 0,
-    lastWasFlying: false,
-    lastWasDark: true,
-  });
 
   useEffect(() => {
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
-    let activePerch: ActivePerch | null = null;
-    let hopTimer = 0;
-    let scrollSettleTimer = 0;
-    let paused = document.hidden;
+    const isMobileInit = window.innerWidth < 640;
+    const count = isMobileInit ? 2 : 3;
+    const minSize = isMobileInit ? 24 : 28;
+    const maxSize = isMobileInit ? 34 : 44;
+    const rand = (a: number, b: number) => a + Math.random() * (b - a);
+    const randomSpot = () => ({
+      x: rand(24, Math.max(60, window.innerWidth - maxSize - 24)),
+      y: rand(44, Math.max(120, window.innerHeight - maxSize - 44)),
+    });
 
-    const getElementPerchCoords = (
-      el: HTMLElement,
-      useLeft: boolean,
-      vw: number,
-      sy: number,
-      sx: number
-    ) => {
-      const r = el.getBoundingClientRect();
-      const padEdge = vw < 640 ? 22 : 28;
-      // Sit right on the top corner edge like the main app's TravelingBow
-      const rawX = useLeft ? r.left + 12 : r.right - 12;
-      const x = Math.max(padEdge, Math.min(vw - padEdge, rawX));
-      const y = r.top + 2;
-      return { x, y, docX: x + sx, docY: y + sy };
-    };
+    const grads = ["pkmBfRose", "pkmBfBlush", "pkmBfBerry"];
+    const now0 = performance.now();
 
-    const launchTo = (perch: ActivePerch, now: number) => {
-      const s = stateRef.current;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+    const flock: Butterfly[] = Array.from({ length: count }, (_, i) => {
+      const size = rand(minSize, maxSize);
+      const goal = randomSpot();
+      return {
+        x: rand(20, Math.max(80, window.innerWidth - size - 20)),
+        y: (window.innerHeight * (i + 0.5)) / count,
+        angle: rand(0, Math.PI * 2),
+        speed: rand(0.75, 1.32),
+        size,
+        goalX: goal.x,
+        goalY: goal.y,
+        restUntil: 0,
+        nextRestAt: now0 + rand(3500, 7500) + i * 2400,
+        restDocX: null,
+        restDocY: null,
+        lastDark: true,
+        gradId: grads[i % grads.length],
+        flapDur: rand(0.16, 0.25),
+        resting: false,
+        faded: false,
+        phase: rand(0, Math.PI * 2),
+      };
+    });
+
+    // Apply initial sizes and independent wingbeat tempos directly to DOM nodes
+    flock.forEach((b, i) => {
+      const el = refs.current[i];
+      if (!el) return;
+      el.style.width = `${b.size.toFixed(1)}px`;
+      el.style.height = `${b.size.toFixed(1)}px`;
+      el.style.setProperty("--bf-t", `${b.flapDur.toFixed(3)}s`);
+      el.style.opacity = "1";
+    });
+
+    // Cache text bounding boxes + perch corners in document space (NO getBoundingClientRect inside rAF!)
+    let textBoxes: DocBox[] = [];
+    let perchPts: { docX: number; docY: number }[] = [];
+
+    const measure = () => {
       const sy = window.scrollY;
       const sx = window.scrollX;
 
-      const coords = getElementPerchCoords(perch.el, perch.useLeft, vw, sy, sx);
-      perch.docX = coords.docX;
-      perch.docY = coords.docY;
-      activePerch = perch;
+      textBoxes = Array.from(
+        document.querySelectorAll<HTMLElement>("h1,h2,h3,p")
+      )
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            left: r.left + sx,
+            right: r.right + sx,
+            top: r.top + sy,
+            bottom: r.bottom + sy,
+          };
+        })
+        .filter((b) => b.right - b.left > 16 && b.bottom - b.top > 10);
 
-      const destX = coords.x;
-      const destY = Math.max(24, Math.min(vh - 28, coords.y));
-
-      if (!s.initialized) {
-        s.curX = destX;
-        s.curY = destY;
-        s.startX = destX;
-        s.startY = destY;
-        s.targetX = destX;
-        s.targetY = destY;
-        s.curRot = perch.tilt;
-        s.targetRot = perch.tilt;
-        s.curScale = perch.scale;
-        s.targetScale = perch.scale;
-        s.curDark = perch.dark;
-        s.inFlight = false;
-        s.trail.forEach((p) => {
-          p.x = destX;
-          p.y = destY;
-        });
-        s.initialized = true;
-        return;
-      }
-
-      const dist = Math.hypot(destX - s.curX, destY - s.curY);
-      s.startX = s.curX;
-      s.startY = s.curY;
-      s.targetX = destX;
-      s.targetY = destY;
-      s.targetRot = perch.tilt;
-      s.targetScale = perch.scale;
-      s.curDark = perch.dark;
-      s.flightStart = now;
-      s.flightDur = Math.max(620, Math.min(1320, 480 + dist * 1.15));
-      s.arcDir = Math.random() < 0.5 ? 1 : -1;
-      s.arcAmp = Math.min(76, 26 + dist * 0.14);
-      s.inFlight = true;
+      perchPts = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-bow-perch]")
+      )
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width < 24 || r.height < 16) return null;
+          const side = el.getAttribute("data-bow-side");
+          const useLeft = side === "left" || (side !== "right" && Math.random() < 0.5);
+          return {
+            docX: (useLeft ? r.left + 12 : r.right - 12) + sx,
+            docY: r.top + 4 + sy,
+          };
+        })
+        .filter((p): p is { docX: number; docY: number } => Boolean(p));
     };
 
-    const pickRandomVisiblePerch = (excludeEl?: HTMLElement | null) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const sy = window.scrollY;
-      const sx = window.scrollX;
-      const nodes = document.querySelectorAll<HTMLElement>("[data-bow-perch]");
-      if (nodes.length === 0) return;
+    measure();
+    const settleA = window.setTimeout(measure, 450);
+    const settleB = window.setTimeout(measure, 1500);
 
-      const candidates: ActivePerch[] = [];
-      const fallback: ActivePerch[] = [];
-
-      nodes.forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.width < 20 || r.height < 14) return;
-        const fullyVisible =
-          r.top >= 26 && r.top <= vh - 86 && r.right >= 36 && r.left <= vw - 36;
-        if (!fullyVisible) return;
-
-        const sideAttr = el.getAttribute("data-bow-side");
-        const useLeft =
-          sideAttr === "left"
-            ? r.left > 24
-            : sideAttr === "right"
-            ? r.right > vw - 24
-            : r.left < 28
-            ? false
-            : r.right > vw - 28
-            ? true
-            : Math.random() < 0.45;
-
-        const tiltBase = useLeft ? -14 : 14;
-        const customTilt = el.getAttribute("data-bow-tilt");
-        const tilt =
-          customTilt !== null
-            ? Number(customTilt)
-            : tiltBase + (Math.random() * 8 - 4);
-
-        const scale = Number(el.getAttribute("data-bow-scale") || "0.94");
-        const darkAttr = el.getAttribute("data-bow-dark");
-        const dark = alwaysDarkRef.current
-          ? true
-          : darkAttr === "true"
-          ? true
-          : darkAttr === "false"
-          ? false
-          : r.top + sy < vh * 0.9;
-
-        const coords = getElementPerchCoords(el, useLeft, vw, sy, sx);
-        const item: ActivePerch = {
-          el,
-          useLeft,
-          tilt,
-          scale,
-          dark,
-          docX: coords.docX,
-          docY: coords.docY,
-        };
-
-        if (el === excludeEl) {
-          fallback.push(item);
-        } else {
-          candidates.push(item);
-        }
-      });
-
-      const pool = candidates.length > 0 ? candidates : fallback;
-      if (pool.length === 0) return;
-
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      launchTo(chosen, performance.now());
-    };
-
-    const scheduleNextHop = () => {
-      window.clearTimeout(hopTimer);
-      if (paused) return;
-      const delay = 3400 + Math.random() * 2100;
-      hopTimer = window.setTimeout(() => {
-        if (!paused) {
-          pickRandomVisiblePerch(activePerch?.el);
-          scheduleNextHop();
-        }
-      }, delay);
-    };
-
-    hopTriggerRef.current = () => {
-      pickRandomVisiblePerch(activePerch?.el);
-      scheduleNextHop();
-    };
-
-    // Start perched gracefully on a visible hero element right after layout settles
-    const startTimer = window.setTimeout(() => {
-      pickRandomVisiblePerch(null);
-      scheduleNextHop();
-    }, 320);
-
-    // When scrolling, pause random hop timer and flutter onto a visible card after scroll stops
-    const onScroll = () => {
-      window.clearTimeout(scrollSettleTimer);
-      scrollSettleTimer = window.setTimeout(() => {
-        if (!paused) {
-          const stillOnScreen =
-            activePerch &&
-            activePerch.docY - window.scrollY >= 24 &&
-            activePerch.docY - window.scrollY <= window.innerHeight - 64;
-          if (!stillOnScreen) {
-            pickRandomVisiblePerch(activePerch?.el);
-          } else {
-            // Re-measure active perch position once scroll settles (zero layout cost during flight)
-            const r = activePerch!.el.getBoundingClientRect();
-            const coords = getElementPerchCoords(
-              activePerch!.el,
-              activePerch!.useLeft,
-              window.innerWidth,
-              window.scrollY,
-              window.scrollX
-            );
-            if (r.width > 0 && r.height > 0) {
-              activePerch!.docX = coords.docX;
-              activePerch!.docY = coords.docY;
-            }
-          }
-          scheduleNextHop();
-        }
-      }, 280);
-    };
-
+    let resizeTimer = 0;
     const onResize = () => {
-      if (activePerch) {
-        const coords = getElementPerchCoords(
-          activePerch.el,
-          activePerch.useLeft,
-          window.innerWidth,
-          window.scrollY,
-          window.scrollX
-        );
-        activePerch.docX = coords.docX;
-        activePerch.docY = coords.docY;
-      }
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(measure, 150);
+    };
+
+    const pickPerchInView = (sy: number, vh: number, vw: number) => {
+      const visible = perchPts.filter(
+        (p) =>
+          p.docY - sy >= 48 &&
+          p.docY - sy <= vh - 80 &&
+          p.docX >= 28 &&
+          p.docX <= vw - 28
+      );
+      if (visible.length === 0) return null;
+      const pick = visible[Math.floor(Math.random() * visible.length)];
+      return {
+        x: pick.docX - maxSize * 0.5,
+        y: pick.docY - sy - maxSize * 0.5,
+        docX: pick.docX - maxSize * 0.5,
+        docY: pick.docY - maxSize * 0.5,
+      };
     };
 
     let rafId = 0;
     let lastTime = performance.now();
+    let paused = document.hidden;
 
     const tick = (now: number) => {
       if (paused) {
@@ -289,112 +227,117 @@ export function StoryBow({ alwaysDark = false }: StoryBowProps) {
         return;
       }
 
-      if (now - lastTime < 15.5) {
+      const elapsed = now - lastTime;
+      if (elapsed < 15.5) {
         rafId = window.requestAnimationFrame(tick);
         return;
       }
+      const dt = Math.min(elapsed / 16.666, 2.5);
       lastTime = now;
 
-      const s = stateRef.current;
-      if (s.initialized) {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const sy = window.scrollY;
-        const sx = window.scrollX;
+      const sy = window.scrollY;
+      const sx = window.scrollX;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
 
-        if (activePerch && !s.inFlight) {
-          // Stay glued seamlessly to the perched corner as the page scrolls (pure arithmetic, zero reflow)
-          s.targetX = activePerch.docX - sx;
-          s.targetY = activePerch.docY - sy;
-          s.curX += (s.targetX - s.curX) * 0.25;
-          s.curY += (s.targetY - s.curY) * 0.25;
-          s.curRot += (s.targetRot - s.curRot) * 0.14;
-          s.curScale += (s.targetScale - s.curScale) * 0.14;
-        } else if (s.inFlight) {
-          // Update destination smoothly if user scrolled mid-flight
-          if (activePerch) {
-            s.targetX = activePerch.docX - sx;
-            s.targetY = Math.max(24, Math.min(vh - 28, activePerch.docY - sy));
+      for (let i = 0; i < flock.length; i++) {
+        const b = flock[i];
+        const el = refs.current[i];
+        if (!el) continue;
+
+        if (b.resting) {
+          if (b.restDocX !== null && b.restDocY !== null) {
+            b.x = b.restDocX - sx;
+            b.y = b.restDocY - sy;
           }
-          const rawT = Math.min(1, (now - s.flightStart) / s.flightDur);
-          // Smoothstep ease-in-out for natural takeoff & delicate landing
-          const t = rawT * rawT * (3 - 2 * rawT);
-          const arcEnv = Math.sin(rawT * Math.PI);
-          const wobbleX = Math.sin(now * 0.009) * 6 * arcEnv;
-          const wobbleY = Math.cos(now * 0.011) * 5 * arcEnv;
-          const curveX = arcEnv * s.arcAmp * s.arcDir;
-          const curveY = -arcEnv * Math.min(34, s.arcAmp * 0.55);
-
-          s.curX = s.startX + (s.targetX - s.startX) * t + curveX + wobbleX;
-          s.curY = s.startY + (s.targetY - s.startY) * t + curveY + wobbleY;
-
-          const bank = (s.targetX - s.startX) * 0.045 * arcEnv;
-          const desiredRot = s.targetRot * t + Math.max(-26, Math.min(26, bank));
-          s.curRot += (desiredRot - s.curRot) * 0.22;
-          s.curScale = s.targetScale + arcEnv * 0.14;
-
-          if (rawT >= 1) {
-            s.inFlight = false;
-            s.curX = s.targetX;
-            s.curY = s.targetY;
-            s.curRot = s.targetRot;
-            s.curScale = s.targetScale;
+          if (now >= b.restUntil || b.y < -40 || b.y > vh + 40) {
+            b.resting = false;
+            b.restDocX = null;
+            b.restDocY = null;
+            const g = randomSpot();
+            b.goalX = g.x;
+            b.goalY = g.y;
+            b.nextRestAt = now + rand(4800, 9000);
+            el.setAttribute("data-rest", "false");
           }
+        } else {
+          if (b.restDocX !== null && b.restDocY !== null) {
+            b.goalX = b.restDocX - sx;
+            b.goalY = b.restDocY - sy;
+          }
+          const dx = b.goalX - b.x;
+          const dy = b.goalY - b.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 42) {
+            if (b.restDocX !== null && b.restDocY !== null) {
+              b.resting = true;
+              b.restUntil = now + rand(2400, 4200);
+              el.setAttribute("data-rest", "true");
+            } else {
+              const g = randomSpot();
+              b.goalX = g.x;
+              b.goalY = g.y;
+            }
+          } else if (now >= b.nextRestAt && i === 0 && b.restDocX === null) {
+            const perch = pickPerchInView(sy, vh, vw);
+            if (perch) {
+              b.goalX = perch.x;
+              b.goalY = perch.y;
+              b.restDocX = perch.docX;
+              b.restDocY = perch.docY;
+            } else {
+              b.nextRestAt = now + 2600;
+            }
+          } else if (b.restDocX === null && Math.random() < 0.004) {
+            const g = randomSpot();
+            b.goalX = g.x;
+            b.goalY = g.y;
+          }
+
+          const turn = Math.atan2(dy, dx) - b.angle;
+          b.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.036 * dt;
+          b.x += Math.cos(b.angle) * b.speed * dt;
+          b.y +=
+            (Math.sin(b.angle) * b.speed +
+              Math.sin(now * 0.0075 + b.phase) * 0.65) *
+            dt;
+
+          // Keep softly inside viewport bounds
+          if (b.x < -10) b.angle = rand(-0.6, 0.6);
+          if (b.x > vw - b.size + 10) b.angle = Math.PI + rand(-0.6, 0.6);
+          if (b.y < 8) b.angle = Math.PI / 2 + rand(-0.6, 0.6);
+          if (b.y > vh - b.size - 8) b.angle = -Math.PI / 2 + rand(-0.6, 0.6);
         }
 
-        const bow = bowRef.current;
-        if (bow) {
-          const idleBob = s.inFlight ? 0 : Math.sin(now * 0.0028) * 2.2;
-          const sinceClick = now - s.lastClickTime;
-          const spin =
-            sinceClick < 650
-              ? Math.sin((sinceClick / 650) * Math.PI) * 360
-              : 0;
-          const popScale =
-            sinceClick < 450
-              ? 1 + Math.sin((sinceClick / 450) * Math.PI) * 0.26
-              : 1;
+        const rotDeg = ((b.angle + Math.PI / 2) * 180) / Math.PI;
+        el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(1)}deg)`;
 
-          const isMobile = vw < 640;
-          const mobileFactor = isMobile ? 0.72 : 1;
-          const cx = Math.max(20, Math.min(vw - 20, s.curX));
-          const cy = Math.max(18, Math.min(vh - 18, s.curY + idleBob));
-
-          const offView = s.targetY < -40 || s.targetY > vh + 40;
-          bow.style.opacity = offView && !s.inFlight ? "0" : "1";
-          bow.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(s.curRot + spin).toFixed(1)}deg) scale(${(s.curScale * mobileFactor * popScale).toFixed(3)})`;
-
-          if (s.inFlight !== s.lastWasFlying) {
-            s.lastWasFlying = s.inFlight;
-            bow.setAttribute("data-flying", s.inFlight ? "true" : "false");
-          }
-          const effectiveDark = alwaysDarkRef.current || s.curDark;
-          if (effectiveDark !== s.lastWasDark) {
-            s.lastWasDark = effectiveDark;
-            bow.setAttribute("data-dark", effectiveDark ? "true" : "false");
+        // Auto-fade gently over headlines & body text (pure arithmetic against cached rects!)
+        const bx0 = b.x + sx;
+        const bx1 = bx0 + b.size;
+        const by0 = b.y + sy;
+        const by1 = by0 + b.size;
+        let overText = false;
+        if (!b.resting) {
+          for (let j = 0; j < textBoxes.length; j++) {
+            const r = textBoxes[j];
+            if (bx1 > r.left && bx0 < r.right && by1 > r.top && by0 < r.bottom) {
+              overText = true;
+              break;
+            }
           }
         }
-
-        // Update trailing silk sparkle wake while fluttering between elements
-        s.trail[0].x += (s.curX - s.trail[0].x) * 0.34;
-        s.trail[0].y += (s.curY - s.trail[0].y) * 0.34;
-        for (let i = 1; i < TRAIL_COUNT; i++) {
-          s.trail[i].x += (s.trail[i - 1].x - s.trail[i].x) * 0.3;
-          s.trail[i].y += (s.trail[i - 1].y - s.trail[i].y) * 0.3;
+        if (overText !== b.faded) {
+          b.faded = overText;
+          el.style.opacity = overText ? String(FADE_OVER_TEXT) : "1";
         }
-        for (let i = 0; i < TRAIL_COUNT; i++) {
-          const dot = trailRefs.current[i];
-          if (!dot) continue;
-          if (!s.inFlight) {
-            if (dot.style.opacity !== "0") dot.style.opacity = "0";
-            continue;
-          }
-          const alpha = 0.72 - i * 0.16;
-          const sz = Math.max(0.38, 1 - i * 0.17);
-          dot.style.opacity = alpha.toFixed(2);
-          dot.style.transform = `translate3d(${s.trail[i].x.toFixed(1)}px, ${s.trail[i].y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${sz.toFixed(2)})`;
-          dot.style.backgroundColor =
-            i % 2 === 0 ? "#ff4d7c" : s.curDark ? "#fff7fa" : "#1b0a12";
+
+        // Glow softly on Berry dark mode or rosy upper sky of Fade light mode
+        const darkZone = alwaysDarkRef.current || sy + b.y < vh * 0.85;
+        if (darkZone !== b.lastDark) {
+          b.lastDark = darkZone;
+          el.setAttribute("data-dark", darkZone ? "true" : "false");
         }
       }
 
@@ -403,134 +346,72 @@ export function StoryBow({ alwaysDark = false }: StoryBowProps) {
 
     const onVisibility = () => {
       paused = document.hidden;
-      if (paused) {
-        window.clearTimeout(hopTimer);
-      } else {
-        scheduleNextHop();
-        if (!rafId) {
-          lastTime = performance.now();
-          rafId = window.requestAnimationFrame(tick);
-        }
+      if (!paused && !rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("load", measure, { once: true });
     document.addEventListener("visibilitychange", onVisibility);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
-      hopTriggerRef.current = null;
       window.cancelAnimationFrame(rafId);
-      window.clearTimeout(startTimer);
-      window.clearTimeout(hopTimer);
-      window.clearTimeout(scrollSettleTimer);
-      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(settleA);
+      window.clearTimeout(settleB);
+      window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("load", measure);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
-  const handleTap = () => {
-    stateRef.current.lastClickTime = performance.now();
-    setBurstKey((k) => k + 1);
-    setShowBurst(true);
-    window.setTimeout(() => setShowBurst(false), 750);
-    // Startle the bow so it flutters right away onto another random visible element!
-    window.setTimeout(() => hopTriggerRef.current?.(), 160);
-  };
-
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
-    >
-      {/* Fading silk sparkle wake during flights */}
-      {Array.from({ length: TRAIL_COUNT }).map((_, i) => (
-        <span
-          key={i}
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30">
+      {/* Shared PookieM Rose / Blush / Berry wing gradients */}
+      <svg width="0" height="0" className="absolute pointer-events-none">
+        <defs>
+          <radialGradient id="pkmBfRose" cx="0%" cy="50%" r="105%">
+            <stop offset="0%" stopColor="#3c0e24" />
+            <stop offset="46%" stopColor="#ff4d7c" />
+            <stop offset="100%" stopColor="#ffe4ef" />
+          </radialGradient>
+          <radialGradient id="pkmBfBlush" cx="0%" cy="50%" r="105%">
+            <stop offset="0%" stopColor="#5d1a38" />
+            <stop offset="48%" stopColor="#ff85aa" />
+            <stop offset="100%" stopColor="#fff7fa" />
+          </radialGradient>
+          <radialGradient id="pkmBfBerry" cx="0%" cy="50%" r="105%">
+            <stop offset="0%" stopColor="#260816" />
+            <stop offset="50%" stopColor="#e63067" />
+            <stop offset="100%" stopColor="#ffd1e2" />
+          </radialGradient>
+        </defs>
+      </svg>
+
+      {/* Up to 3 butterflies (CSS hides 3rd on mobile automatically via initial count) */}
+      {["pkmBfRose", "pkmBfBlush", "pkmBfBerry"].map((gradId, i) => (
+        <div
+          key={gradId}
           ref={(el) => {
-            trailRefs.current[i] = el;
+            refs.current[i] = el;
           }}
-          className="fixed left-0 top-0 h-2 w-2 rounded-full opacity-0"
-          style={{ willChange: "transform, opacity" }}
-        />
+          className="pkm-bf"
+          style={{ opacity: 0 }}
+        >
+          <div className="pkm-bf-l">
+            <ButterflyWing gradId={gradId} />
+          </div>
+          <div className="pkm-bf-r">
+            <ButterflyWing gradId={gradId} />
+          </div>
+          <div className="pkm-bf-body">
+            <ButterflyBody />
+          </div>
+        </div>
       ))}
-
-      {/* The Living Randomly-Perching PookieM Bow */}
-      <button
-        ref={bowRef}
-        type="button"
-        tabIndex={-1}
-        onClick={handleTap}
-        aria-label="Playful PookieM bow — tap to make it fly"
-        className="story-bow pointer-events-auto fixed left-0 top-0 flex h-12 w-14 cursor-pointer items-center justify-center bg-transparent opacity-0 transition-[filter] duration-300 focus:outline-none"
-        style={{ willChange: "transform, opacity" }}
-      >
-        <svg viewBox="0 0 64 46" className="h-full w-full overflow-visible">
-          <g className="story-bow-left">
-            <path
-              d="M32 21C22 7 7 11 9 23c2 11 16 7 23-2Z"
-              fill="#ff4d7c"
-              stroke="#1b0a12"
-              strokeWidth="2.8"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M28 24 19 42l8-4 4 6 2-19Z"
-              fill="#e63768"
-              stroke="#1b0a12"
-              strokeWidth="2.4"
-              strokeLinejoin="round"
-            />
-          </g>
-          <g className="story-bow-right">
-            <path
-              d="M32 21C42 7 57 11 55 23c-2 11-16 7-23-2Z"
-              fill="#ff4d7c"
-              stroke="#1b0a12"
-              strokeWidth="2.8"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M36 24l9 18-8-4-4 6-2-19Z"
-              fill="#e63768"
-              stroke="#1b0a12"
-              strokeWidth="2.4"
-              strokeLinejoin="round"
-            />
-          </g>
-          <ellipse
-            cx="32"
-            cy="21"
-            rx="7.5"
-            ry="6.5"
-            fill="#fffafc"
-            stroke="#1b0a12"
-            strokeWidth="2.8"
-          />
-          <circle cx="29.5" cy="21" r="1.25" fill="#1b0a12" />
-          <circle cx="34.5" cy="21" r="1.25" fill="#1b0a12" />
-        </svg>
-
-        {/* Tap sparkle burst */}
-        {showBurst && (
-          <span key={burstKey} className="pointer-events-none absolute inset-0">
-            {[0, 60, 120, 180, 240, 300].map((deg, idx) => (
-              <span
-                key={deg}
-                className="story-burst-dot absolute left-1/2 top-1/2 h-2 w-2 rounded-full"
-                style={
-                  {
-                    backgroundColor: idx % 2 === 0 ? "#ff4d7c" : "#fffafc",
-                    "--angle": `${deg}deg`,
-                  } as React.CSSProperties
-                }
-              />
-            ))}
-          </span>
-        )}
-      </button>
     </div>
   );
 }
