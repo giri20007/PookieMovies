@@ -342,6 +342,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
   const galleryGridRef = useRef<HTMLDivElement>(null);
   const installSpineRef = useRef<HTMLDivElement>(null);
   const ctaCardRef = useRef<HTMLDivElement>(null);
+  const heroBowRef = useRef<HTMLSpanElement>(null);
+  const footerBowRef = useRef<HTMLSpanElement>(null);
   const touchStartXRef = useRef<number | null>(null);
 
   const activeScreens =
@@ -993,8 +995,12 @@ export function GetAppClient({ release }: GetAppClientProps) {
       {/* Lag-free sprite-cached snowfall tuned for Fade (light) & Berry (dark) */}
       <WinterSnow mode={mode} />
 
-      {/* Living randomly-perching PookieM butterfly/bow */}
-      <StoryBow alwaysDark={isDark} />
+      {/* Exact same PookieM butterfly visual and scroll/perch logic as main app */}
+      <StoryBow
+        heroAnchorRef={heroBowRef}
+        footerAnchorRef={footerBowRef}
+        alwaysDark={isDark}
+      />
 
       {/* Ultra-thin Scroll Progress Hairline */}
       <div
@@ -1087,7 +1093,9 @@ export function GetAppClient({ release }: GetAppClientProps) {
             {"PookieM".split("").map((ch, idx) => (
               <span
                 key={idx}
-                className={`pookiem-letter ${ch === "P" ? "relative" : ""} ${
+                className={`pookiem-letter ${
+                  ch === "P" || ch === "M" ? "relative" : ""
+                } ${
                   ch === "M" ? "pkm-logo-m" : "drop-shadow-[0_2.5px_0_rgba(27,10,18,0.4)]"
                 }`}
                 style={{ animationDelay: `${idx * 65}ms` }}
@@ -1099,6 +1107,20 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   />
                 )}
                 {ch}
+                {ch === "M" && (
+                  <span
+                    ref={heroBowRef}
+                    data-bow-hero-anchor="true"
+                    aria-hidden="true"
+                    className="absolute pointer-events-none"
+                    style={{
+                      top: "-0.02em",
+                      right: "-0.22em",
+                      width: "0.54em",
+                      height: "0.42em",
+                    }}
+                  />
+                )}
               </span>
             ))}
           </div>
@@ -2328,6 +2350,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
       <div data-footer-wrap className="px-5 pb-10">
         <PookieMFooter
+          bowAnchorRef={footerBowRef}
           tone={mode}
           holiday
           githubUrl="https://github.com/giri20007/PookieMovies"
