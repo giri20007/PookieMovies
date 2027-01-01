@@ -48,7 +48,7 @@ public class NativePlayerActivity extends AppCompatActivity {
     private LinearLayout topBar;
     private float currentSpeed = 1.0f;
 
-    @OptIn(UnstableApi.class)
+    @OptIn(markerClass = UnstableApi.class)
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
