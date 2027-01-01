@@ -1708,3 +1708,115 @@ html[data-winter-mode="dark"],
     display: none !important;
   }
 }
+
+/* Main-app 3D hinged-wing PookieM Rose butterfly (PookieBowSvg) */
+@keyframes pkmBfWaftL {
+  from { transform: rotateY(4deg); }
+  to { transform: rotateY(76deg); }
+}
+
+@keyframes pkmBfWaftR {
+  from { transform: rotateY(-4deg); }
+  to { transform: rotateY(-76deg); }
+}
+
+@keyframes pkmBfShyL {
+  from { transform: rotateY(36deg); }
+  to { transform: rotateY(58deg); }
+}
+
+@keyframes pkmBfShyR {
+  from { transform: rotateY(-36deg); }
+  to { transform: rotateY(-58deg); }
+}
+
+.pkm-app-bf {
+  position: relative;
+  display: block;
+  perspective: 300px;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 3px 6px rgba(27, 10, 18, 0.28));
+  will-change: transform;
+}
+
+.pkm-app-bf[data-mood="fight"] {
+  filter: drop-shadow(0 0 8px rgba(255, 77, 124, 0.5))
+    drop-shadow(0 3px 6px rgba(27, 10, 18, 0.34));
+}
+
+.pkm-app-bf[data-mood="sweet"] {
+  filter: drop-shadow(0 0 8px rgba(255, 118, 160, 0.45))
+    drop-shadow(0 3px 6px rgba(27, 10, 18, 0.26));
+}
+
+.pkm-app-bf-l,
+.pkm-app-bf-r,
+.pkm-app-bf-body {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+
+.pkm-app-bf-l {
+  left: 0;
+  width: 50%;
+  transform-origin: right center;
+  transform: rotateY(16deg);
+  animation: pkmBfRestL 3.6s ease-in-out infinite;
+}
+
+.pkm-app-bf-r {
+  left: 50%;
+  width: 50%;
+  transform-origin: left center;
+  transform: rotateY(-16deg);
+  animation: pkmBfRestR 3.6s ease-in-out infinite;
+}
+
+.pkm-app-bf-l svg {
+  transform: scaleX(-1);
+}
+
+.pkm-app-bf-body {
+  left: 0;
+  width: 100%;
+}
+
+.is-flying .pkm-app-bf-l {
+  animation: pkmBfFlapL 0.19s ease-in-out infinite alternate;
+}
+
+.is-flying .pkm-app-bf-r {
+  animation: pkmBfFlapR 0.19s ease-in-out infinite alternate;
+}
+
+.is-perched .pkm-app-bf-l {
+  animation: pkmBfRestL 3.6s ease-in-out infinite;
+}
+
+.is-perched .pkm-app-bf-r {
+  animation: pkmBfRestR 3.6s ease-in-out infinite;
+}
+
+.is-wafting .pkm-app-bf-l {
+  animation: pkmBfWaftL 0.12s ease-in-out infinite alternate;
+}
+
+.is-wafting .pkm-app-bf-r {
+  animation: pkmBfWaftR 0.12s ease-in-out infinite alternate;
+}
+
+.is-shy .pkm-app-bf-l {
+  animation: pkmBfShyL 0.65s ease-in-out infinite alternate;
+}
+
+.is-shy .pkm-app-bf-r {
+  animation: pkmBfShyR 0.65s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkm-app-bf-l,
+  .pkm-app-bf-r {
+    animation: none !important;
+  }
+}

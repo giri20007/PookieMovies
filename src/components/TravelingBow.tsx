@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import {
   Heart,
   Sparkles,
@@ -397,8 +397,8 @@ export function PorikiBatSvg({
 }
 
 /**
- * Custom PookieM vector bow SVG with separate left/right wing groups
- * so it flaps like a butterfly during flight and rests gently when perched.
+ * Custom 3D hinged-wing PookieM Rose butterfly (matches StoryBow on /get-app).
+ * Wired to parent .is-flying, .is-perched, .is-wafting, and .is-shy state classes.
  */
 export function PookieBowSvg({
   mood = "normal",
@@ -407,89 +407,99 @@ export function PookieBowSvg({
   mood?: MascotActionType | "normal";
   sizeClass?: string;
 }) {
+  const reactId = useId();
+  const gradId = `pkmAppBf_${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const isFight = mood === "fight";
   const isSweet = mood === "cuddle" || mood === "impress" || mood === "shy";
-  return (
+  const moodKey = isFight ? "fight" : isSweet ? "sweet" : "normal";
+
+  const wingSvg = (
     <svg
-      viewBox="0 0 64 48"
-      className={`${sizeClass} overflow-visible drop-shadow-[0_3px_0_#1b0a12]`}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 50 100"
+      width="100%"
+      height="100%"
+      className="overflow-visible block"
+      aria-hidden="true"
     >
-      <g className="bow-wing-left">
-        <path
-          d="M27 25C22 33 17 40 11 45L19 42L24 46C26 39 28 32 30 26Z"
-          fill="#ff4d7c"
-          stroke="#1b0a12"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M28 21C22 10 9 5 5 13C2 19 8 30 26 24Z"
-          fill="#ff4d7c"
-          stroke="#1b0a12"
-          strokeWidth="3.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M12 13C15 12 20 15 23 19"
-          stroke="#f7dce6"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-      </g>
-
-      <g className="bow-wing-right">
-        <path
-          d="M37 25C42 33 47 40 53 45L45 42L40 46C38 39 36 32 34 26Z"
-          fill="#ff4d7c"
-          stroke="#1b0a12"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M36 21C42 10 55 5 59 13C62 19 56 30 38 24Z"
-          fill="#ff4d7c"
-          stroke="#1b0a12"
-          strokeWidth="3.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M52 13C49 12 44 15 41 19"
-          stroke="#f7dce6"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-      </g>
-
-      <rect
-        x="26"
-        y="15"
-        width="12"
-        height="13"
-        rx="5.5"
-        fill="#fffafc"
+      <g
+        fill={`url(#${gradId})`}
         stroke="#1b0a12"
-        strokeWidth="3.2"
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      >
+        <path d="M1 48C6 20 26 4 47 8C53 24 40 47 1 52Z" />
+        <path d="M1 51C28 46 48 62 40 78C34 97 9 90 1 58Z" />
+      </g>
+      <path
+        d="M2 49L38 16M2 49L42 31M2 54L34 76M2 54L18 82"
+        stroke="#1b0a12"
+        strokeWidth="1.05"
+        strokeOpacity="0.65"
+        fill="none"
       />
-      {isSweet ? (
-        <>
-          <circle cx="29.4" cy="22.8" r="1.3" fill="#ff4d7c" fillOpacity="0.6" />
-          <circle cx="34.6" cy="22.8" r="1.3" fill="#ff4d7c" fillOpacity="0.6" />
-          <path d="M29.2 20.6C29.8 19.6 30.8 19.6 31.3 20.6" stroke="#1b0a12" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M32.7 20.6C33.2 19.6 34.2 19.6 34.8 20.6" stroke="#1b0a12" strokeWidth="1.5" strokeLinecap="round" />
-        </>
-      ) : isFight ? (
-        <>
-          <path d="M28.6 19.2L31.1 20.5" stroke="#1b0a12" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M35.4 19.2L32.9 20.5" stroke="#1b0a12" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="30" cy="22.2" r="1.1" fill="#1b0a12" />
-          <circle cx="34" cy="22.2" r="1.1" fill="#1b0a12" />
-        </>
-      ) : (
-        <circle cx="32" cy="21.5" r="2.3" fill="#ff4d7c" />
-      )}
+      <g fill="#fffafc">
+        <circle cx="42" cy="14" r="2.2" />
+        <circle cx="44" cy="22" r="1.5" />
+        <circle cx="35" cy="83" r="2" />
+      </g>
     </svg>
+  );
+
+  return (
+    <span
+      className={`relative inline-flex items-center justify-center shrink-0 overflow-visible ${sizeClass}`}
+    >
+      <svg
+        width="0"
+        height="0"
+        className="absolute pointer-events-none"
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient id={gradId} cx="0%" cy="50%" r="105%">
+            <stop offset="0%" stopColor={isFight ? "#2b0918" : "#3c0e24"} />
+            <stop offset="46%" stopColor={isFight ? "#ff3568" : "#ff4d7c"} />
+            <stop offset="100%" stopColor="#ffe4ef" />
+          </radialGradient>
+        </defs>
+      </svg>
+
+      <span
+        className="pkm-app-bf h-full aspect-square scale-[1.16]"
+        data-mood={moodKey}
+        aria-hidden="true"
+      >
+        <span className="pkm-app-bf-l">{wingSvg}</span>
+        <span className="pkm-app-bf-r">{wingSvg}</span>
+        <span className="pkm-app-bf-body">
+          <svg
+            viewBox="0 0 100 100"
+            width="100%"
+            height="100%"
+            className="block overflow-visible"
+            aria-hidden="true"
+          >
+            <ellipse cx="50" cy="54" rx="3.2" ry="23" fill="#1b0a12" />
+            <circle cx="50" cy="30" r="4.2" fill="#1b0a12" />
+            <path
+              d="M49 28Q44 14 36 11M51 28Q56 14 64 11"
+              stroke="#f4c76b"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <circle cx="36" cy="11" r="1.5" fill="#f4c76b" />
+            <circle cx="64" cy="11" r="1.5" fill="#f4c76b" />
+            {isSweet && (
+              <>
+                <circle cx="44" cy="36" r="2.2" fill="#ff9ec0" fillOpacity="0.85" />
+                <circle cx="56" cy="36" r="2.2" fill="#ff9ec0" fillOpacity="0.85" />
+              </>
+            )}
+          </svg>
+        </span>
+      </span>
+    </span>
   );
 }
 
