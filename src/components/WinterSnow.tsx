@@ -2,6 +2,12 @@
 
 import React, { useEffect, useRef } from "react";
 
+export type WinterThemeId = "berry" | "rose" | "twilight" | "blush" | "midnight";
+
+interface WinterSnowProps {
+  theme?: WinterThemeId;
+}
+
 interface Flake {
   x: number;
   y: number;
@@ -18,61 +24,101 @@ interface Flake {
   tintIdx: number;
 }
 
-/**
- * Pre-renders tiny offscreen canvas sprites once at startup so the animation loop
- * only issues cheap drawImage() stamps (zero shadowBlur, DPR capped, ~20-50x faster on mobile).
- */
-function buildDotSprite(rgb: string): HTMLCanvasElement {
+interface SpriteSpec {
+  rgb: string;
+  outline?: string;
+}
+
+const SNOW_PALETTES: Record<WinterThemeId, SpriteSpec[]> = {
+  berry: [
+    { rgb: "255, 252, 255" },
+    { rgb: "255, 232, 243" },
+    { rgb: "218, 238, 255" },
+  ],
+  rose: [
+    { rgb: "255, 253, 255" },
+    { rgb: "255, 236, 245" },
+    { rgb: "222, 240, 255" },
+  ],
+  twilight: [
+    { rgb: "255, 252, 255", outline: "rgba(110, 32, 66, 0.28)" },
+    { rgb: "210, 234, 255", outline: "rgba(70, 108, 152, 0.24)" },
+    { rgb: "255, 118, 156", outline: "rgba(255, 255, 255, 0.65)" },
+  ],
+  blush: [
+    { rgb: "120, 178, 238", outline: "rgba(255, 255, 255, 0.85)" },
+    { rgb: "255, 92, 138", outline: "rgba(255, 255, 255, 0.72)" },
+    { rgb: "255, 252, 255", outline: "rgba(138, 62, 96, 0.34)" },
+  ],
+  midnight: [
+    { rgb: "255, 252, 255" },
+    { rgb: "255, 232, 241" },
+    { rgb: "214, 236, 255" },
+  ],
+};
+
+function buildDotSprite(spec: SpriteSpec): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = 24;
   c.height = 24;
   const ctx = c.getContext("2d");
   if (!ctx) return c;
-  const g = ctx.createRadialGradient(12, 12, 1, 12, 12, 11);
-  g.addColorStop(0, `rgba(${rgb}, 1)`);
-  g.addColorStop(0.45, `rgba(${rgb}, 0.72)`);
-  g.addColorStop(1, `rgba(${rgb}, 0)`);
+  if (spec.outline) {
+    ctx.beginPath();
+    ctx.arc(12, 12, 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = spec.outline;
+    ctx.fill();
+  }
+  const g = ctx.createRadialGradient(12, 12, 1, 12, 12, 10.5);
+  g.addColorStop(0, `rgba(${spec.rgb}, 1)`);
+  g.addColorStop(0.5, `rgba(${spec.rgb}, 0.78)`);
+  g.addColorStop(1, `rgba(${spec.rgb}, 0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 24, 24);
   return c;
 }
 
-function buildCrystalSprite(rgb: string): HTMLCanvasElement {
+function buildCrystalSprite(spec: SpriteSpec): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = 36;
   c.height = 36;
   const ctx = c.getContext("2d");
   if (!ctx) return c;
   ctx.translate(18, 18);
-  ctx.strokeStyle = `rgba(${rgb}, 0.95)`;
-  ctx.lineWidth = 1.6;
-  ctx.lineCap = "round";
-  const r = 13;
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -r);
-    ctx.moveTo(0, -r * 0.55);
-    ctx.lineTo(-r * 0.28, -r * 0.8);
-    ctx.moveTo(0, -r * 0.55);
-    ctx.lineTo(r * 0.28, -r * 0.8);
-    ctx.stroke();
-    ctx.rotate(Math.PI / 3);
+  const drawArms = (stroke: string, lw: number) => {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    const r = 13;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(-r * 0.28, -r * 0.8);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(r * 0.28, -r * 0.8);
+      ctx.stroke();
+      ctx.rotate(Math.PI / 3);
+    }
+  };
+  if (spec.outline) {
+    drawArms(spec.outline, 3.0);
   }
-  // Tiny bright core dot
-  ctx.fillStyle = `rgba(${rgb}, 0.95)`;
+  drawArms(`rgba(${spec.rgb}, 0.96)`, 1.65);
+  ctx.fillStyle = `rgba(${spec.rgb}, 0.96)`;
   ctx.beginPath();
-  ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+  ctx.arc(0, 0, 1.9, 0, Math.PI * 2);
   ctx.fill();
   return c;
 }
 
 /**
- * Lag-free canvas snowfall tuned specifically for dark midnight plum winter backgrounds.
- * Caps DPR to 1 on mobile, pauses when tab is hidden, paces cleanly at <=60fps,
- * and respects prefers-reduced-motion.
+ * Lag-free sprite-cached canvas snowfall tuned per theme palette.
+ * Caps DPR to 1 on mobile (<=1.25 desktop), pauses when tab is hidden,
+ * paces cleanly at <=60fps, and respects prefers-reduced-motion.
  */
-export function WinterSnow() {
+export function WinterSnow({ theme = "berry" }: WinterSnowProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -93,7 +139,6 @@ export function WinterSnow() {
       width = window.innerWidth;
       height = window.innerHeight;
       isMobile = width < 640;
-      // Keep DPR at 1 on mobile and <=1.25 on desktop to slash GPU fill cost
       dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -103,25 +148,20 @@ export function WinterSnow() {
     };
     setSize();
 
-    const tints = [
-      "255, 252, 255", // crisp snow white
-      "255, 232, 241", // subtle blush frost
-      "214, 236, 255", // cool crystalline ice
-    ];
-
-    const dotSprites = tints.map(buildDotSprite);
-    const crystalSprites = tints.map(buildCrystalSprite);
+    const palette = SNOW_PALETTES[theme] || SNOW_PALETTES.berry;
+    const dotSprites = palette.map(buildDotSprite);
+    const crystalSprites = palette.map(buildCrystalSprite);
 
     const count = isMobile ? 28 : 50;
 
     const makeFlake = (randomY: boolean): Flake => {
       const layer = Math.random();
-      const crystal = layer > 0.82;
+      const crystal = layer > 0.8;
       const size = crystal
-        ? 14 + Math.random() * 9
+        ? 14 + Math.random() * 9.5
         : layer > 0.45
-        ? 7 + Math.random() * 5.5
-        : 4 + Math.random() * 3.5;
+        ? 7.5 + Math.random() * 5.5
+        : 4.5 + Math.random() * 3.5;
       return {
         x: Math.random() * width,
         y: randomY ? Math.random() * height : -20 - Math.random() * 36,
@@ -136,14 +176,14 @@ export function WinterSnow() {
         swayAmp: crystal ? 0.48 : 0.22 + Math.random() * 0.28,
         swaySpeed: 0.0007 + Math.random() * 0.0008,
         opacity: crystal
-          ? 0.68 + Math.random() * 0.28
+          ? 0.72 + Math.random() * 0.25
           : layer > 0.45
-          ? 0.62 + Math.random() * 0.3
-          : 0.36 + Math.random() * 0.24,
+          ? 0.64 + Math.random() * 0.28
+          : 0.4 + Math.random() * 0.24,
         rot: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 0.007,
         crystal,
-        tintIdx: Math.floor(Math.random() * tints.length),
+        tintIdx: Math.floor(Math.random() * palette.length),
       };
     };
 
@@ -162,7 +202,6 @@ export function WinterSnow() {
       }
 
       const elapsed = now - lastTime;
-      // Pace smoothly to <=60fps so 120Hz phones stay cool and lag-free
       if (elapsed < 15.5) {
         rafId = window.requestAnimationFrame(loop);
         return;
@@ -171,7 +210,6 @@ export function WinterSnow() {
       const dt = Math.min(36, elapsed) / 16.666;
       lastTime = now;
 
-      // Read scroll momentum inline without registering an extra scroll event listener
       const sy = window.scrollY;
       const scrollDelta = sy - lastScrollY;
       lastScrollY = sy;
@@ -240,7 +278,7 @@ export function WinterSnow() {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [theme]);
 
   return (
     <canvas

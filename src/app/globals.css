@@ -1478,11 +1478,12 @@ movi-player::part(center-play) {
   }
 }
 
-/* Midnight Winter Velvet Mode for /get-app (removes fixed .paper SVG layer for zero lag) */
+/* Live Winter Theme Tokens for /get-app preview (removes fixed .paper SVG layer for zero lag) */
 body.winter-night {
-  background-color: #12060c !important;
   background-image: none !important;
-  color: #fff7fa;
+  background-color: var(--wt-bg, #6d2240) !important;
+  color: var(--wt-hero-text, #fff8fb);
+  transition: background-color 0.28s ease;
 }
 
 body.winter-night .paper {
@@ -1490,18 +1491,256 @@ body.winter-night .paper {
 }
 
 html.winter-night {
-  background-color: #12060c !important;
+  background-color: var(--wt-bg, #6d2240) !important;
+  transition: background-color 0.28s ease;
 }
 
-body.winter-night::-webkit-scrollbar-thumb {
-  background: rgba(255, 210, 228, 0.25);
+html[data-winter-theme="berry"],
+[data-winter-theme="berry"] {
+  --wt-bg: #6a213f;
+  --wt-sky:
+    radial-gradient(ellipse 85% 44% at 50% -4%, rgba(255, 118, 160, 0.34) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 38% at 88% 18%, rgba(255, 255, 255, 0.1) 0%, transparent 60%),
+    linear-gradient(180deg, #8b2d52 0%, #6d2241 44%, #4f172f 100%);
+  --wt-hero-text: #fff8fb;
+  --wt-hero-muted: rgba(255, 236, 244, 0.85);
+  --wt-hero-accent: #ff9ec0;
+  --wt-hero-pill-bg: #4d172e;
+  --wt-hero-pill-border: rgba(255, 255, 255, 0.24);
+  --wt-hero-pill-text: #fff2f7;
+  --wt-watermark: rgba(255, 248, 251, 0.055);
+  --wt-spec-text: #fff8fb;
+  --wt-spec-muted: rgba(255, 228, 240, 0.72);
+  --wt-lower-text: #fff8fb;
+  --wt-lower-muted: rgba(255, 230, 241, 0.78);
+  --wt-lower-accent: #ffa8c6;
+  --wt-divider: rgba(255, 255, 255, 0.2);
+  --wt-card-bg: #421327;
+  --wt-card-border: rgba(255, 255, 255, 0.2);
+  --wt-card-text: #fff8fb;
+  --wt-card-muted: rgba(255, 228, 240, 0.72);
+  --wt-card-divider: rgba(255, 255, 255, 0.14);
+  --wt-card-badge-bg: rgba(255, 77, 124, 0.22);
+  --wt-card-badge-border: rgba(255, 168, 198, 0.45);
+  --wt-card-badge-text: #ffe0eb;
+  --wt-stage-bg: #360f20;
+  --wt-cta-bg: #3b1023;
+  --wt-cta-text: #fff8fb;
+  --wt-cta-muted: rgba(255, 232, 242, 0.84);
+  --wt-cta-snow-op: 0.9;
+  --wt-btn-bg: #ff4d7c;
+  --wt-btn-hover: #f23d6f;
+  --wt-btn-border: rgba(255, 255, 255, 0.35);
+  --wt-sec-bg: #4b162c;
+  --wt-sec-border: rgba(255, 255, 255, 0.28);
+  --wt-sec-text: #fff5f9;
+  --wt-step-idle-bg: #49152b;
+  --wt-step-idle-text: rgba(255, 232, 242, 0.75);
+  --wt-step-active-bg: #4a152c;
+  --wt-nav-bg: rgba(54, 15, 32, 0.96);
+  --wt-tab-bg: #431328;
+  --wt-tab-idle: rgba(255, 232, 242, 0.76);
+  --wt-progress: linear-gradient(90deg, #ff7aa0, #fff8fb, #ff4d7c);
+  --wt-spine: linear-gradient(180deg, #ff7aa0, #fff8fb);
 }
 
-.pkm-winter-sky {
-  background-color: #12060c;
-  background-image:
+html[data-winter-theme="rose"],
+[data-winter-theme="rose"] {
+  --wt-bg: #a83c69;
+  --wt-sky:
+    radial-gradient(ellipse 85% 42% at 50% -4%, rgba(255, 224, 236, 0.3) 0%, transparent 62%),
+    linear-gradient(180deg, #bd4b7a 0%, #a83c69 50%, #92315b 100%);
+  --wt-hero-text: #fff9fc;
+  --wt-hero-muted: rgba(255, 244, 248, 0.92);
+  --wt-hero-accent: #ffe6ef;
+  --wt-hero-pill-bg: #fffafc;
+  --wt-hero-pill-border: rgba(45, 11, 26, 0.14);
+  --wt-hero-pill-text: #3a1023;
+  --wt-watermark: rgba(255, 250, 252, 0.08);
+  --wt-spec-text: #fff9fc;
+  --wt-spec-muted: rgba(255, 238, 245, 0.85);
+  --wt-lower-text: #fff9fc;
+  --wt-lower-muted: rgba(255, 238, 245, 0.86);
+  --wt-lower-accent: #ffe3ee;
+  --wt-divider: rgba(255, 255, 255, 0.28);
+  --wt-card-bg: #fffafc;
+  --wt-card-border: rgba(45, 11, 26, 0.12);
+  --wt-card-text: #220914;
+  --wt-card-muted: rgba(34, 9, 20, 0.68);
+  --wt-card-divider: rgba(34, 9, 20, 0.12);
+  --wt-card-badge-bg: #ffe4ed;
+  --wt-card-badge-border: rgba(184, 34, 86, 0.28);
+  --wt-card-badge-text: #a5184a;
+  --wt-stage-bg: #3e1024;
+  --wt-cta-bg: #fffafc;
+  --wt-cta-text: #220914;
+  --wt-cta-muted: rgba(34, 9, 20, 0.72);
+  --wt-cta-snow-op: 0.2;
+  --wt-btn-bg: #2c0b1a;
+  --wt-btn-hover: #1e0712;
+  --wt-btn-border: rgba(255, 255, 255, 0.3);
+  --wt-sec-bg: #fffafc;
+  --wt-sec-border: rgba(45, 11, 26, 0.14);
+  --wt-sec-text: #2b0c1a;
+  --wt-step-idle-bg: #fffafc;
+  --wt-step-idle-text: #6d2241;
+  --wt-step-active-bg: rgba(255, 250, 252, 0.16);
+  --wt-nav-bg: rgba(44, 11, 26, 0.96);
+  --wt-tab-bg: #fffafc;
+  --wt-tab-idle: rgba(34, 9, 20, 0.7);
+  --wt-progress: linear-gradient(90deg, #fffafc, #ffd0e0, #ff4d7c);
+  --wt-spine: linear-gradient(180deg, #fffafc, #ffd0e0);
+}
+
+html[data-winter-theme="twilight"],
+[data-winter-theme="twilight"] {
+  --wt-bg: #d982a4;
+  --wt-sky:
+    radial-gradient(ellipse 80% 34% at 50% 0%, rgba(255, 232, 240, 0.28) 0%, transparent 60%),
+    linear-gradient(180deg, #b54572 0%, #c9648d 26%, #e7b2c7 58%, #f6dae6 100%);
+  --wt-hero-text: #fff9fc;
+  --wt-hero-muted: rgba(255, 246, 250, 0.92);
+  --wt-hero-accent: #ffe6ef;
+  --wt-hero-pill-bg: #fffafc;
+  --wt-hero-pill-border: rgba(45, 11, 26, 0.14);
+  --wt-hero-pill-text: #3a1023;
+  --wt-watermark: rgba(255, 250, 252, 0.085);
+  --wt-spec-text: #fff9fc;
+  --wt-spec-muted: rgba(255, 242, 247, 0.88);
+  --wt-lower-text: #220914;
+  --wt-lower-muted: rgba(34, 9, 20, 0.72);
+  --wt-lower-accent: #c8225a;
+  --wt-divider: rgba(34, 9, 20, 0.16);
+  --wt-card-bg: #fffafc;
+  --wt-card-border: rgba(34, 9, 20, 0.12);
+  --wt-card-text: #220914;
+  --wt-card-muted: rgba(34, 9, 20, 0.66);
+  --wt-card-divider: rgba(34, 9, 20, 0.12);
+  --wt-card-badge-bg: #1b0a12;
+  --wt-card-badge-border: rgba(27, 10, 18, 0.2);
+  --wt-card-badge-text: #f7dce6;
+  --wt-stage-bg: #2a0b19;
+  --wt-cta-bg: #2b0c1a;
+  --wt-cta-text: #fff8fb;
+  --wt-cta-muted: rgba(255, 232, 242, 0.8);
+  --wt-cta-snow-op: 0.9;
+  --wt-btn-bg: #ff3c72;
+  --wt-btn-hover: #e62b60;
+  --wt-btn-border: rgba(27, 10, 18, 0.35);
+  --wt-sec-bg: #fffafc;
+  --wt-sec-border: rgba(34, 9, 20, 0.18);
+  --wt-sec-text: #220914;
+  --wt-step-idle-bg: #fffafc;
+  --wt-step-idle-text: rgba(34, 9, 20, 0.65);
+  --wt-step-active-bg: rgba(255, 250, 252, 0.9);
+  --wt-nav-bg: rgba(34, 9, 20, 0.96);
+  --wt-tab-bg: #fffafc;
+  --wt-tab-idle: rgba(34, 9, 20, 0.68);
+  --wt-progress: linear-gradient(90deg, #ff4d7c, #fff8fb, #220914);
+  --wt-spine: linear-gradient(180deg, #ff4d7c, #220914);
+}
+
+html[data-winter-theme="blush"],
+[data-winter-theme="blush"] {
+  --wt-bg: #f5dae4;
+  --wt-sky:
+    radial-gradient(ellipse 75% 55% at 15% 8%, rgba(255, 77, 124, 0.18) 0%, transparent 62%),
+    radial-gradient(ellipse 65% 50% at 88% 16%, rgba(255, 250, 252, 0.82) 0%, transparent 58%),
+    linear-gradient(180deg, #f5dae4 0%, #f8e2ea 55%, #f5dae4 100%);
+  --wt-hero-text: #1b0a12;
+  --wt-hero-muted: rgba(27, 10, 18, 0.75);
+  --wt-hero-accent: #ff4d7c;
+  --wt-hero-pill-bg: #fffafc;
+  --wt-hero-pill-border: rgba(27, 10, 18, 0.12);
+  --wt-hero-pill-text: rgba(27, 10, 18, 0.78);
+  --wt-watermark: rgba(27, 10, 18, 0.036);
+  --wt-spec-text: #1b0a12;
+  --wt-spec-muted: rgba(27, 10, 18, 0.58);
+  --wt-lower-text: #1b0a12;
+  --wt-lower-muted: rgba(27, 10, 18, 0.72);
+  --wt-lower-accent: #e03063;
+  --wt-divider: rgba(27, 10, 18, 0.15);
+  --wt-card-bg: #fffafc;
+  --wt-card-border: rgba(27, 10, 18, 0.1);
+  --wt-card-text: #1b0a12;
+  --wt-card-muted: rgba(27, 10, 18, 0.62);
+  --wt-card-divider: rgba(27, 10, 18, 0.1);
+  --wt-card-badge-bg: #1b0a12;
+  --wt-card-badge-border: rgba(27, 10, 18, 0.2);
+  --wt-card-badge-text: #f7dce6;
+  --wt-stage-bg: #16080f;
+  --wt-cta-bg: #16080f;
+  --wt-cta-text: #fff7fa;
+  --wt-cta-muted: rgba(247, 220, 230, 0.8);
+  --wt-cta-snow-op: 0.9;
+  --wt-btn-bg: #ff4d7c;
+  --wt-btn-hover: #f23d6f;
+  --wt-btn-border: rgba(27, 10, 18, 0.75);
+  --wt-sec-bg: #fffafc;
+  --wt-sec-border: rgba(27, 10, 18, 0.18);
+  --wt-sec-text: #1b0a12;
+  --wt-step-idle-bg: #fffafc;
+  --wt-step-idle-text: rgba(27, 10, 18, 0.6);
+  --wt-step-active-bg: #fffafc;
+  --wt-nav-bg: rgba(25, 9, 16, 0.95);
+  --wt-tab-bg: #fffafc;
+  --wt-tab-idle: rgba(27, 10, 18, 0.68);
+  --wt-progress: linear-gradient(90deg, #ff4d7c, #ff8fb0, #1b0a12);
+  --wt-spine: linear-gradient(180deg, #ff4d7c, #1b0a12);
+}
+
+html[data-winter-theme="midnight"],
+[data-winter-theme="midnight"] {
+  --wt-bg: #12060c;
+  --wt-sky:
     radial-gradient(ellipse 80% 42% at 50% -4%, rgba(255, 77, 124, 0.22) 0%, transparent 62%),
     radial-gradient(ellipse 52% 38% at 88% 18%, rgba(29, 92, 70, 0.16) 0%, transparent 60%),
     radial-gradient(ellipse 65% 44% at 10% 48%, rgba(168, 52, 92, 0.15) 0%, transparent 64%),
-    radial-gradient(ellipse 70% 48% at 52% 96%, rgba(255, 77, 124, 0.12) 0%, transparent 68%);
+    linear-gradient(180deg, #12060c 0%, #16070f 100%);
+  --wt-hero-text: #fff7fa;
+  --wt-hero-muted: rgba(247, 220, 230, 0.78);
+  --wt-hero-accent: #ff4d7c;
+  --wt-hero-pill-bg: #1f0d16;
+  --wt-hero-pill-border: rgba(255, 255, 255, 0.15);
+  --wt-hero-pill-text: rgba(247, 220, 230, 0.88);
+  --wt-watermark: rgba(255, 247, 250, 0.035);
+  --wt-spec-text: #fff7fa;
+  --wt-spec-muted: rgba(247, 220, 230, 0.62);
+  --wt-lower-text: #fff7fa;
+  --wt-lower-muted: rgba(247, 220, 230, 0.76);
+  --wt-lower-accent: #ff4d7c;
+  --wt-divider: rgba(255, 255, 255, 0.15);
+  --wt-card-bg: #1c0a13;
+  --wt-card-border: rgba(255, 255, 255, 0.15);
+  --wt-card-text: #fff7fa;
+  --wt-card-muted: rgba(247, 220, 230, 0.64);
+  --wt-card-divider: rgba(255, 255, 255, 0.1);
+  --wt-card-badge-bg: rgba(255, 77, 124, 0.16);
+  --wt-card-badge-border: rgba(255, 77, 124, 0.4);
+  --wt-card-badge-text: #ff9ab5;
+  --wt-stage-bg: #1c0a13;
+  --wt-cta-bg: #1b0a13;
+  --wt-cta-text: #fff7fa;
+  --wt-cta-muted: rgba(247, 220, 230, 0.8);
+  --wt-cta-snow-op: 0.88;
+  --wt-btn-bg: #ff4d7c;
+  --wt-btn-hover: #f23d6f;
+  --wt-btn-border: rgba(255, 255, 255, 0.25);
+  --wt-sec-bg: #1f0d16;
+  --wt-sec-border: rgba(255, 255, 255, 0.2);
+  --wt-sec-text: #f7dce6;
+  --wt-step-idle-bg: #1a0a12;
+  --wt-step-idle-text: rgba(247, 220, 230, 0.65);
+  --wt-step-active-bg: #1e0c15;
+  --wt-nav-bg: rgba(29, 11, 20, 0.95);
+  --wt-tab-bg: #1f0d16;
+  --wt-tab-idle: rgba(247, 220, 230, 0.72);
+  --wt-progress: linear-gradient(90deg, #ff4d7c, #ff9ab5, #ffe6ee);
+  --wt-spine: linear-gradient(180deg, #ff4d7c, #ffe6ee);
+}
+
+.pkm-winter-sky {
+  background-color: var(--wt-bg, #6a213f);
+  background-image: var(--wt-sky);
+  transition: background-color 0.28s ease;
 }
