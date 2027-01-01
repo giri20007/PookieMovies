@@ -11,11 +11,13 @@ import {
   Download,
   Plus,
   Smartphone,
+  Snowflake,
   Tablet,
   X,
 } from "lucide-react";
 import { PookieMFooter } from "./PookieMBrand";
 import { StoryBow } from "./StoryBow";
+import { WinterSnow } from "./WinterSnow";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -268,6 +270,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
   const [activeAct, setActiveAct] = useState(0);
   const [activeStep, setActiveStep] = useState(0);
   const [activeNav, setActiveNav] = useState<"showcase" | "gallery" | "install" | null>(null);
+  const [snowOn, setSnowOn] = useState(true);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
@@ -954,7 +957,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
   return (
     <div ref={rootRef} className="min-h-screen w-full overflow-x-clip text-[#1b0a12]">
-      {/* Living Scroll-Choreographed PookieM Bow (desktop & tablet) */}
+      {/* Seasonal Winter Snowfall (live 60/120fps canvas, toggleable) */}
+      <WinterSnow active={snowOn} />
+
+      {/* Living Scroll-Choreographed PookieM Bow (mobile, tablet & desktop) */}
       <StoryBow stops={BOW_STOPS} />
 
       {/* Ultra-thin Scroll Progress Hairline */}
@@ -970,20 +976,20 @@ export function GetAppClient({ release }: GetAppClientProps) {
       </div>
 
       {/* Minimal Floating Top Navigation */}
-      <header className="sticky top-4 z-40 px-4">
+      <header className="sticky top-4 z-40 px-3 sm:px-4">
         <nav
           aria-label="Primary"
-          className="pkm-enter mx-auto flex w-fit max-w-full items-center gap-1 sm:gap-2 rounded-full border border-white/15 bg-[#190910]/90 px-2.5 py-1.5 sm:px-3.5 shadow-[0_14px_38px_-8px_rgba(27,10,18,0.42)] backdrop-blur-xl"
+          className="pkm-enter mx-auto flex w-fit max-w-full items-center gap-1 sm:gap-2 rounded-full border border-white/15 bg-[#190910]/90 px-2 py-1.5 sm:px-3.5 shadow-[0_14px_38px_-8px_rgba(27,10,18,0.42)] backdrop-blur-xl"
           style={{ animationDelay: "40ms" }}
         >
           <a
             href="#top"
-            className="flex items-center px-2.5 font-display text-[17px] tracking-wide text-[#fffafc] leading-none transition hover:opacity-85"
+            className="flex shrink-0 items-center px-2 sm:px-2.5 font-display text-[17px] tracking-wide text-[#fffafc] leading-none transition hover:opacity-85"
           >
             Pk<span className="text-[#ff4d7c]">M</span>
           </a>
 
-          <span className="h-4 w-px bg-white/15" aria-hidden="true" />
+          <span className="h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
 
           <a
             href="#showcase"
@@ -997,7 +1003,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </a>
           <a
             href="#gallery"
-            className={`relative rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
+            className={`relative shrink-0 rounded-full px-2 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
               activeNav === "gallery"
                 ? "bg-white/15 text-white"
                 : "text-[#f7dce6]/75 hover:bg-white/5 hover:text-white"
@@ -1007,7 +1013,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </a>
           <a
             href="#install"
-            className={`relative rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
+            className={`relative shrink-0 rounded-full px-2 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
               activeNav === "install"
                 ? "bg-white/15 text-white"
                 : "text-[#f7dce6]/75 hover:bg-white/5 hover:text-white"
@@ -1016,9 +1022,24 @@ export function GetAppClient({ release }: GetAppClientProps) {
             Install
           </a>
 
+          <button
+            type="button"
+            onClick={() => setSnowOn((v) => !v)}
+            aria-label={snowOn ? "Turn off winter snowfall" : "Turn on winter snowfall"}
+            title={snowOn ? "Winter mode on" : "Winter mode off"}
+            aria-pressed={snowOn}
+            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300 active:scale-90 ${
+              snowOn
+                ? "bg-white/15 text-[#e8f3ff]"
+                : "text-[#f7dce6]/50 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <Snowflake className="h-3.5 w-3.5" strokeWidth={2.1} />
+          </button>
+
           <MagneticLink
             href={release.downloadUrl}
-            className="pkm-sheen ml-1 inline-flex items-center gap-1.5 rounded-full bg-[#ff4d7c] px-3.5 sm:px-4 py-1.5 text-[12px] font-semibold text-white shadow-[0_6px_18px_-4px_rgba(255,77,124,0.65)] hover:bg-[#ff3b70]"
+            className="pkm-sheen ml-0.5 sm:ml-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ff4d7c] px-3 sm:px-4 py-1.5 text-[12px] font-semibold text-white shadow-[0_6px_18px_-4px_rgba(255,77,124,0.65)] hover:bg-[#ff3b70]"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={2.25} />
             <span>Download</span>
@@ -1104,9 +1125,9 @@ export function GetAppClient({ release }: GetAppClientProps) {
                 <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
               </span>
-              <span>Android</span>
+              <span>Happy 2027</span>
               <span aria-hidden="true">·</span>
-              <span>{release.version}</span>
+              <span>Android {release.version}</span>
               <span aria-hidden="true">·</span>
               <span>{release.sizeLabel}</span>
             </p>
