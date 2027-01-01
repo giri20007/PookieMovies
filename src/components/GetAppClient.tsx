@@ -1078,22 +1078,29 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
 
         <div className="relative mx-auto max-w-3xl text-center">
-          {/* Official 3D Liquid Glass PookieM Wordmark + Santa cap */}
+          {/* Official PookieM Wordmark — matches main app header & footer logo + Santa cap */}
           <div
-            data-hero-fade
-            className="mb-4 relative inline-flex items-center justify-center select-none"
+            aria-label="PookieM"
+            className="mb-3.5 inline-flex items-center justify-center font-display text-[36px] sm:text-5xl tracking-wide leading-none select-none"
+            style={{ color: "var(--wt-hero-text)" }}
           >
-            <SantaCap
-              className="pointer-events-none absolute -top-[2%] -left-[1.5%] h-[36%] w-auto z-10"
-              rotate={-16}
-            />
-            <img
-              src="/brand/pookiem-wordmark-glass.png"
-              alt="PookieM"
-              fetchPriority="high"
-              draggable={false}
-              className="h-[64px] sm:h-[86px] w-auto object-contain drop-shadow-[0_8px_22px_rgba(27,10,18,0.38)]"
-            />
+            {"PookieM".split("").map((ch, idx) => (
+              <span
+                key={idx}
+                className={`pookiem-letter ${ch === "P" ? "relative" : ""} ${
+                  ch === "M" ? "pkm-logo-m" : "drop-shadow-[0_2.5px_0_rgba(27,10,18,0.4)]"
+                }`}
+                style={{ animationDelay: `${idx * 65}ms` }}
+              >
+                {ch === "P" && (
+                  <SantaCap
+                    className="pointer-events-none absolute -top-[0.3em] -left-[0.18em] h-[0.52em] w-[0.64em]"
+                    rotate={-18}
+                  />
+                )}
+                {ch}
+              </span>
+            ))}
           </div>
 
           <div className="block">
@@ -2029,27 +2036,19 @@ export function GetAppClient({ release }: GetAppClientProps) {
                     className="flex items-start justify-between gap-4 border-b pb-5"
                     style={{ borderColor: "var(--wt-card-divider)" }}
                   >
-                    <div className="flex items-center gap-3.5">
-                      <img
-                        src="/icon-192.png"
-                        alt="PookieMovies 3D glass app icon"
-                        className="h-12 w-12 shrink-0 rounded-2xl border border-white/15 bg-[#1b0a12] shadow-[0_8px_20px_-6px_rgba(27,10,18,0.5)]"
-                        loading="lazy"
-                      />
-                      <div>
-                        <p
-                          className="font-mono text-[10.5px] uppercase tracking-[0.18em]"
-                          style={{ color: "var(--wt-card-muted)" }}
-                        >
-                          Release Details
-                        </p>
-                        <h3
-                          className="mt-0.5 font-display text-2xl uppercase tracking-wide leading-none"
-                          style={{ color: "var(--wt-card-text)" }}
-                        >
-                          PookieMovies.apk
-                        </h3>
-                      </div>
+                    <div>
+                      <p
+                        className="font-mono text-[10.5px] uppercase tracking-[0.18em]"
+                        style={{ color: "var(--wt-card-muted)" }}
+                      >
+                        Release Details
+                      </p>
+                      <h3
+                        className="mt-1 font-display text-2xl uppercase tracking-wide"
+                        style={{ color: "var(--wt-card-text)" }}
+                      >
+                        PookieMovies.apk
+                      </h3>
                     </div>
                     <span
                       className="rounded-full border px-3 py-1 font-mono text-[11px] font-medium"

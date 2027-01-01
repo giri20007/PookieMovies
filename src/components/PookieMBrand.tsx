@@ -10,36 +10,60 @@ interface PookieMHeaderProps {
 export function PookieMHeader({ bowAnchorRef }: PookieMHeaderProps) {
   return (
     <div className="max-w-7xl mx-auto w-full flex items-center justify-center mb-2.5 sm:mb-5">
-      <div className="poster-unfold relative inline-flex items-center justify-center select-none">
-        <img
-          src="/brand/pookiem-wordmark-glass.png"
-          alt="PookieM"
-          className="h-[54px] sm:h-[72px] w-auto object-contain drop-shadow-[0_6px_14px_rgba(27,10,18,0.28)]"
-          draggable={false}
-        />
-        <span
-          data-bat-hero-anchor="true"
-          aria-hidden="true"
-          className="absolute pointer-events-none"
-          style={{
-            top: "6%",
-            left: "0%",
-            width: "12%",
-            height: "24%",
-          }}
-        />
-        <span
-          ref={bowAnchorRef}
-          data-bow-hero-anchor="true"
-          aria-hidden="true"
-          className="absolute pointer-events-none"
-          style={{
-            top: "2%",
-            right: "1%",
-            width: "14%",
-            height: "28%",
-          }}
-        />
+      <div
+        aria-label="PookieM"
+        className="font-display text-[34px] sm:text-5xl tracking-wide text-[#1b0a12] leading-none select-none"
+      >
+        {"PookieM".split("").map((ch, idx) =>
+          ch === "P" ? (
+            <span
+              key={idx}
+              className="pookiem-letter relative inline-block text-[#1b0a12]"
+              style={{ animationDelay: `${idx * 65}ms` }}
+            >
+              P
+              <span
+                data-bat-hero-anchor="true"
+                aria-hidden="true"
+                className="absolute pointer-events-none"
+                style={{
+                  top: "-0.04em",
+                  left: "-0.20em",
+                  width: "0.54em",
+                  height: "0.42em",
+                }}
+              />
+            </span>
+          ) : ch === "M" ? (
+            <span
+              key={idx}
+              className="pookiem-letter relative inline-block text-[#ff4d7c]"
+              style={{ animationDelay: `${idx * 65}ms` }}
+            >
+              M
+              <span
+                ref={bowAnchorRef}
+                data-bow-hero-anchor="true"
+                aria-hidden="true"
+                className="absolute pointer-events-none"
+                style={{
+                  top: "-0.02em",
+                  right: "-0.22em",
+                  width: "0.54em",
+                  height: "0.42em",
+                }}
+              />
+            </span>
+          ) : (
+            <span
+              key={idx}
+              className="pookiem-letter"
+              style={{ animationDelay: `${idx * 65}ms` }}
+            >
+              {ch}
+            </span>
+          )
+        )}
       </div>
     </div>
   );
@@ -110,47 +134,53 @@ export function PookieMFooter({
   return (
     <>
       <footer className="mx-auto w-full max-w-3xl px-5 pt-14 pb-10 flex flex-col items-center text-center select-none">
-        {/* Iconic centered 3D Liquid Glass PookieM wordmark */}
-        <div className="relative inline-flex items-center justify-center select-none">
-          {holiday && (
-            <SantaCap
-              className="pointer-events-none absolute -top-[2%] -left-[1.5%] h-[36%] w-auto z-10"
-              rotate={-16}
+        {/* Iconic centered PookieM wordmark (refined clean scale) */}
+        <div
+          aria-label="PookieM"
+          className={`font-display text-5xl sm:text-7xl tracking-wide leading-none ${
+            isDark ? "text-[#fff8fb]" : "text-[#1b0a12]"
+          }`}
+        >
+          <span className="relative inline-block">
+            {holiday && (
+              <SantaCap
+                className="absolute -top-[0.3em] -left-[0.18em] h-[0.52em] w-[0.64em]"
+                rotate={-18}
+              />
+            )}
+            P
+            <span
+              data-bat-footer-anchor="true"
+              aria-hidden="true"
+              className="absolute pointer-events-none"
+              style={{
+                top: "-0.04em",
+                left: "-0.20em",
+                width: "0.54em",
+                height: "0.42em",
+              }}
             />
-          )}
-          <img
-            src="/brand/pookiem-wordmark-glass.png"
-            alt="PookieM"
-            className={`h-16 sm:h-[88px] w-auto object-contain ${
-              isDark
-                ? "drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
-                : "drop-shadow-[0_5px_14px_rgba(27,10,18,0.28)]"
+          </span>
+          ookie
+          <span
+            className={`relative inline-block ${
+              isDark ? "pkm-logo-m" : "text-[#ff4d7c]"
             }`}
-            draggable={false}
-          />
-          <span
-            data-bat-footer-anchor="true"
-            aria-hidden="true"
-            className="absolute pointer-events-none"
-            style={{
-              top: "6%",
-              left: "0%",
-              width: "12%",
-              height: "24%",
-            }}
-          />
-          <span
-            ref={bowAnchorRef}
-            data-bow-footer-anchor="true"
-            aria-hidden="true"
-            className="absolute pointer-events-none"
-            style={{
-              top: "2%",
-              right: "1%",
-              width: "14%",
-              height: "28%",
-            }}
-          />
+          >
+            M
+            <span
+              ref={bowAnchorRef}
+              data-bow-footer-anchor="true"
+              aria-hidden="true"
+              className="absolute pointer-events-none"
+              style={{
+                top: "-0.02em",
+                right: "-0.22em",
+                width: "0.54em",
+                height: "0.42em",
+              }}
+            />
+          </span>
         </div>
 
         <p

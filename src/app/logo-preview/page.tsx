@@ -10,72 +10,84 @@ export default function LogoPreviewPage() {
     <main className="min-h-screen bg-[#1b0a12] px-5 py-12 text-[#fff8fb]">
       <div className="mx-auto max-w-4xl space-y-10">
         <div className="text-center space-y-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#ff8fb0]">
-            Brand Preview · Temporary
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#ff4d7c]">
+            Flat Brand Concepts · Zero 3D Glass
           </p>
           <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-wide">
-            Pick your 3D Glass Logo
+            Pick your PookieM Logo
           </h1>
-          <p className="text-sm text-[#ffe6ef]/75">
-            Compare Style A (rounded plush crystal), Style B (sharp editorial
-            faceted crystal), and the matching bold PkM app icon.
+          <p className="text-sm text-[#f7dce6]/75">
+            Clean, flat, timeless marks built in your exact #1b0a12 / #fffafc /
+            #ff4d7c palette.
           </p>
         </div>
 
-        <section className="space-y-4 rounded-3xl border border-white/15 bg-[#1b0a12] p-5 sm:p-8 shadow-2xl">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <section className="space-y-4 rounded-3xl border border-white/15 bg-[#1b0a12] p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-xl uppercase tracking-wide">
+                1 · Play-Bow Icon
+              </h2>
+              <span className="rounded-full bg-[#ff4d7c]/20 border border-[#ff4d7c]/40 px-2.5 py-0.5 font-mono text-[10.5px] text-[#ff9ec0]">
+                Option 1
+              </span>
+            </div>
+            <div className="mx-auto max-w-[260px] overflow-hidden rounded-[22%] border border-white/15 shadow-xl">
+              <img
+                src="/brand/candidates/play-bow.jpg"
+                alt="PookieM Play-Bow Flat Icon"
+                className="block w-full h-auto"
+              />
+            </div>
+            <p className="text-center text-xs text-[#f7dce6]/70">
+              Iconic ribbon bow with a white movie Play triangle in the knot.
+              Works at 16px favicon or full splash screen.
+            </p>
+          </section>
+
+          <section className="space-y-4 rounded-3xl border border-white/15 bg-[#1b0a12] p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-xl uppercase tracking-wide">
+                2 · Bold PkM + Play
+              </h2>
+              <span className="rounded-full bg-[#ff4d7c]/20 border border-[#ff4d7c]/40 px-2.5 py-0.5 font-mono text-[10.5px] text-[#ff9ec0]">
+                Option 2
+              </span>
+            </div>
+            <div className="mx-auto max-w-[260px] overflow-hidden rounded-[22%] border border-white/15 shadow-xl">
+              <img
+                src="/brand/candidates/pkm-play.jpg"
+                alt="PookieM Bold PkM Monogram with Play Notch"
+                className="block w-full h-auto"
+              />
+            </div>
+            <p className="text-center text-xs text-[#f7dce6]/70">
+              Sharp heavy PkM monogram with a crisp white Play triangle tucked
+              into the M notch.
+            </p>
+          </section>
+        </div>
+
+        <section className="space-y-4 rounded-3xl border border-white/15 bg-[#1b0a12] p-5 sm:p-8">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-2xl uppercase tracking-wide">
-              Style A — Rounded Plush Crystal
+              3 · Full Wordmark Lockup
             </h2>
             <span className="rounded-full bg-[#ff4d7c]/20 border border-[#ff4d7c]/40 px-3 py-1 font-mono text-[11px] text-[#ff9ec0]">
-              Option A
+              Option 3
             </span>
           </div>
           <div className="overflow-hidden rounded-2xl border border-white/10">
             <img
-              src="/brand/candidates/style-a.jpg"
-              alt="PookieM Style A Rounded Plush 3D Glass Wordmark"
+              src="/brand/candidates/pookiem-lockup.jpg"
+              alt="PookieM Play-Bow Full Horizontal Wordmark Lockup"
               className="block w-full h-auto"
             />
           </div>
-        </section>
-
-        <section className="space-y-4 rounded-3xl border border-white/15 bg-[#1b0a12] p-5 sm:p-8 shadow-2xl">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-2xl uppercase tracking-wide">
-              Style B — Editorial Faceted Crystal
-            </h2>
-            <span className="rounded-full bg-[#ff4d7c]/20 border border-[#ff4d7c]/40 px-3 py-1 font-mono text-[11px] text-[#ff9ec0]">
-              Option B
-            </span>
-          </div>
-          <div className="overflow-hidden rounded-2xl border border-white/10">
-            <img
-              src="/brand/candidates/style-b.jpg"
-              alt="PookieM Style B Editorial Faceted 3D Glass Wordmark"
-              className="block w-full h-auto"
-            />
-          </div>
-        </section>
-
-        <section className="space-y-4 rounded-3xl border border-white/15 bg-[#1b0a12] p-5 sm:p-8 shadow-2xl">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-2xl uppercase tracking-wide">
-              Matching App Icon — Bold PkM
-            </h2>
-            <span className="rounded-full bg-white/10 border border-white/20 px-3 py-1 font-mono text-[11px] text-[#ffe6ef]">
-              Icon v3
-            </span>
-          </div>
-          <div className="mx-auto max-w-sm overflow-hidden rounded-[22%] border border-white/15 shadow-2xl">
-            <img
-              src="/brand/candidates/pkm-v3.jpg"
-              alt="Bold chunky PkM 3D Liquid Glass App Icon"
-              className="block w-full h-auto"
-            />
-          </div>
-          <p className="text-center text-xs text-[#ffe6ef]/65">
-            Previewed at squircle launcher crop. Reply &ldquo;A&rdquo; or &ldquo;B&rdquo; and I&rsquo;ll extract transparent PNGs, regenerate all Android/PWA icons, replace the live logo everywhere, and remove this page.
+          <p className="text-center text-xs text-[#f7dce6]/70">
+            Play-Bow icon paired with clean tight-tracked geometric PookieM
+            lettering — I can ship this as crisp zero-KB vector SVG for light &amp;
+            dark modes everywhere.
           </p>
         </section>
       </div>
