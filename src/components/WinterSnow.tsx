@@ -2,14 +2,10 @@
 
 import React, { useEffect, useRef } from "react";
 
-interface WinterSnowProps {
-  active: boolean;
-}
-
 interface Flake {
   x: number;
   y: number;
-  r: number;
+  size: number;
   speedY: number;
   speedX: number;
   swayPhase: number;
@@ -19,182 +15,232 @@ interface Flake {
   rot: number;
   rotSpeed: number;
   crystal: boolean;
-  tint: string;
+  tintIdx: number;
 }
 
 /**
- * Lightweight 60/120fps canvas snowfall tuned for both blush paper and dark plum sections.
- * Automatically scales flake count for mobile vs desktop and respects prefers-reduced-motion.
+ * Pre-renders tiny offscreen canvas sprites once at startup so the animation loop
+ * only issues cheap drawImage() stamps (zero shadowBlur, DPR capped, ~20-50x faster on mobile).
  */
-export function WinterSnow({ active }: WinterSnowProps) {
+function buildDotSprite(rgb: string): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = 24;
+  c.height = 24;
+  const ctx = c.getContext("2d");
+  if (!ctx) return c;
+  const g = ctx.createRadialGradient(12, 12, 1, 12, 12, 11);
+  g.addColorStop(0, `rgba(${rgb}, 1)`);
+  g.addColorStop(0.45, `rgba(${rgb}, 0.72)`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 24, 24);
+  return c;
+}
+
+function buildCrystalSprite(rgb: string): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = 36;
+  c.height = 36;
+  const ctx = c.getContext("2d");
+  if (!ctx) return c;
+  ctx.translate(18, 18);
+  ctx.strokeStyle = `rgba(${rgb}, 0.95)`;
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = "round";
+  const r = 13;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -r);
+    ctx.moveTo(0, -r * 0.55);
+    ctx.lineTo(-r * 0.28, -r * 0.8);
+    ctx.moveTo(0, -r * 0.55);
+    ctx.lineTo(r * 0.28, -r * 0.8);
+    ctx.stroke();
+    ctx.rotate(Math.PI / 3);
+  }
+  // Tiny bright core dot
+  ctx.fillStyle = `rgba(${rgb}, 0.95)`;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  return c;
+}
+
+/**
+ * Lag-free canvas snowfall tuned specifically for dark midnight plum winter backgrounds.
+ * Caps DPR to 1 on mobile, pauses when tab is hidden, paces cleanly at <=60fps,
+ * and respects prefers-reduced-motion.
+ */
+export function WinterSnow() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (!active) return;
     if (typeof window === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let isMobile = width < 640;
+    let dpr = 1;
 
-    const resize = () => {
+    const setSize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      isMobile = width < 640;
+      // Keep DPR at 1 on mobile and <=1.25 on desktop to slash GPU fill cost
+      dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
+    setSize();
 
-    const isMobile = width < 640;
-    const count = isMobile ? 38 : 72;
     const tints = [
-      "255, 252, 254", // crisp snow white
-      "255, 240, 246", // soft blush frost
-      "232, 243, 255", // gentle icy tint
+      "255, 252, 255", // crisp snow white
+      "255, 232, 241", // subtle blush frost
+      "214, 236, 255", // cool crystalline ice
     ];
+
+    const dotSprites = tints.map(buildDotSprite);
+    const crystalSprites = tints.map(buildCrystalSprite);
+
+    const count = isMobile ? 28 : 50;
 
     const makeFlake = (randomY: boolean): Flake => {
       const layer = Math.random();
-      const isCrystal = layer > 0.84;
-      const r = isCrystal
-        ? 4.2 + Math.random() * 3.6
+      const crystal = layer > 0.82;
+      const size = crystal
+        ? 14 + Math.random() * 9
         : layer > 0.45
-        ? 2.0 + Math.random() * 1.9
-        : 1.0 + Math.random() * 1.3;
+        ? 7 + Math.random() * 5.5
+        : 4 + Math.random() * 3.5;
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -14 - Math.random() * 40,
-        r,
-        speedY: isCrystal
-          ? 0.55 + Math.random() * 0.45
+        y: randomY ? Math.random() * height : -20 - Math.random() * 36,
+        size,
+        speedY: crystal
+          ? 0.62 + Math.random() * 0.42
           : layer > 0.45
-          ? 0.45 + Math.random() * 0.55
-          : 0.25 + Math.random() * 0.3,
-        speedX: (Math.random() - 0.5) * 0.18,
+          ? 0.5 + Math.random() * 0.5
+          : 0.28 + Math.random() * 0.28,
+        speedX: (Math.random() - 0.5) * 0.16,
         swayPhase: Math.random() * Math.PI * 2,
-        swayAmp: isCrystal ? 0.55 : 0.22 + Math.random() * 0.35,
-        swaySpeed: 0.0006 + Math.random() * 0.001,
-        opacity: isCrystal
-          ? 0.58 + Math.random() * 0.28
+        swayAmp: crystal ? 0.48 : 0.22 + Math.random() * 0.28,
+        swaySpeed: 0.0007 + Math.random() * 0.0008,
+        opacity: crystal
+          ? 0.68 + Math.random() * 0.28
           : layer > 0.45
-          ? 0.5 + Math.random() * 0.3
-          : 0.3 + Math.random() * 0.25,
+          ? 0.62 + Math.random() * 0.3
+          : 0.36 + Math.random() * 0.24,
         rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.008,
-        crystal: isCrystal,
-        tint: tints[Math.floor(Math.random() * tints.length)],
+        rotSpeed: (Math.random() - 0.5) * 0.007,
+        crystal,
+        tintIdx: Math.floor(Math.random() * tints.length),
       };
     };
 
     const flakes: Flake[] = Array.from({ length: count }, () => makeFlake(true));
 
-    // Subtle scroll-linked breeze momentum
-    let lastScrollY = window.scrollY;
-    let scrollWind = 0;
-    const onScroll = () => {
-      const sy = window.scrollY;
-      const delta = sy - lastScrollY;
-      lastScrollY = sy;
-      scrollWind = Math.max(-2.6, Math.min(2.6, scrollWind + delta * 0.015));
-    };
-
-    const drawCrystal = (f: Flake) => {
-      ctx.save();
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.rot);
-      ctx.strokeStyle = `rgba(${f.tint}, ${f.opacity.toFixed(3)})`;
-      ctx.shadowColor = "rgba(27, 10, 18, 0.22)";
-      ctx.shadowBlur = 3;
-      ctx.lineWidth = 1.15;
-      ctx.lineCap = "round";
-      const r = f.r;
-      for (let i = 0; i < 6; i++) {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -r);
-        // Tiny side barbs for authentic snowflake silhouette
-        ctx.moveTo(0, -r * 0.58);
-        ctx.lineTo(-r * 0.28, -r * 0.8);
-        ctx.moveTo(0, -r * 0.58);
-        ctx.lineTo(r * 0.28, -r * 0.8);
-        ctx.stroke();
-        ctx.rotate(Math.PI / 3);
-      }
-      ctx.restore();
-    };
-
     let rafId = 0;
     let lastTime = performance.now();
+    let lastScrollY = window.scrollY;
+    let scrollWind = 0;
+    let paused = document.hidden;
 
     const loop = (now: number) => {
-      const dt = Math.min(34, now - lastTime) / 16.666;
+      if (paused) {
+        rafId = 0;
+        return;
+      }
+
+      const elapsed = now - lastTime;
+      // Pace smoothly to <=60fps so 120Hz phones stay cool and lag-free
+      if (elapsed < 15.5) {
+        rafId = window.requestAnimationFrame(loop);
+        return;
+      }
+
+      const dt = Math.min(36, elapsed) / 16.666;
       lastTime = now;
 
-      // Decay scroll wind gently
-      scrollWind *= Math.pow(0.92, dt);
+      // Read scroll momentum inline without registering an extra scroll event listener
+      const sy = window.scrollY;
+      const scrollDelta = sy - lastScrollY;
+      lastScrollY = sy;
+      if (scrollDelta !== 0) {
+        scrollWind = Math.max(-2.2, Math.min(2.2, scrollWind + scrollDelta * 0.012));
+      }
+      scrollWind *= Math.pow(0.9, dt);
 
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         f.swayPhase += f.swaySpeed * (dt * 16.666);
-        f.x += (f.speedX + Math.sin(f.swayPhase) * f.swayAmp + scrollWind * 0.25) * dt;
-        f.y += (f.speedY - scrollWind * 0.12) * dt;
+        f.x += (f.speedX + Math.sin(f.swayPhase) * f.swayAmp + scrollWind * 0.2) * dt;
+        f.y += (f.speedY - scrollWind * 0.08) * dt;
         f.rot += f.rotSpeed * dt;
 
-        // Wrap around viewport smoothly
-        if (f.y > height + 16) {
+        if (f.y > height + 24) {
           flakes[i] = makeFlake(false);
           continue;
         }
         if (f.y < -48) {
-          f.y = height + 10;
+          f.y = height + 12;
         }
-        if (f.x > width + 18) f.x = -14;
-        if (f.x < -18) f.x = width + 14;
+        if (f.x > width + 24) f.x = -18;
+        if (f.x < -24) f.x = width + 18;
 
+        ctx.globalAlpha = f.opacity;
+        const half = f.size * 0.5;
         if (f.crystal) {
-          drawCrystal(f);
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.drawImage(crystalSprites[f.tintIdx], -half, -half, f.size, f.size);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         } else {
-          // Crisp, shadowBlur-free circles stay 120fps even on budget mobile GPUs
-          if (f.r > 1.9) {
-            ctx.beginPath();
-            ctx.arc(f.x, f.y, f.r + 0.9, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(27, 10, 18, ${(f.opacity * 0.12).toFixed(3)})`;
-            ctx.fill();
-          }
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${f.tint}, ${f.opacity.toFixed(3)})`;
-          ctx.fill();
+          ctx.drawImage(dotSprites[f.tintIdx], f.x - half, f.y - half, f.size, f.size);
         }
       }
+      ctx.globalAlpha = 1;
 
       rafId = window.requestAnimationFrame(loop);
     };
 
-    window.addEventListener("resize", resize, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const onVisibility = () => {
+      paused = document.hidden;
+      if (!paused && !rafId) {
+        lastTime = performance.now();
+        lastScrollY = window.scrollY;
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(setSize, 120);
+    };
+
+    window.addEventListener("resize", onResize, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
     rafId = window.requestAnimationFrame(loop);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active]);
-
-  if (!active) return null;
+  }, []);
 
   return (
     <canvas

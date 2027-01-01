@@ -5,6 +5,16 @@ import React, { useEffect, useRef, useState } from "react";
 interface StoryBowProps {
   /** Ordered data-bow-stop attribute values to fly between on scroll */
   stops: string[];
+  /** Force luminous dark-background glow & cream sparkle dots everywhere */
+  alwaysDark?: boolean;
+}
+
+interface CachedAnchor {
+  docX: number;
+  docY: number;
+  rot: number;
+  scale: number;
+  dark: boolean;
 }
 
 interface Pt {
@@ -15,25 +25,27 @@ interface Pt {
   dark: boolean;
 }
 
-const TRAIL_COUNT = 5;
+const TRAIL_COUNT = 4;
 
-export function StoryBow({ stops }: StoryBowProps) {
+export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
   const bowRef = useRef<HTMLButtonElement>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const [burstKey, setBurstKey] = useState(0);
   const [showBurst, setShowBurst] = useState(false);
 
-  // Physics state kept outside React renders for locked 60/120fps
+  // Physics state kept outside React renders for locked 60fps
   const stateRef = useRef({
     curX: -100,
     curY: -100,
     curRot: 0,
     curScale: 1,
-    curDark: false,
+    curDark: alwaysDark,
     initialized: false,
     flapSpeed: 0,
     trail: Array.from({ length: TRAIL_COUNT }, () => ({ x: -100, y: -100 })),
     lastClickTime: 0,
+    lastWasFlying: false,
+    lastWasDark: alwaysDark,
   });
 
   useEffect(() => {
@@ -42,77 +54,111 @@ export function StoryBow({ stops }: StoryBowProps) {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
 
-    const getAnchorViewportPos = (id: string): Pt | null => {
-      const el = document.querySelector<HTMLElement>(`[data-bow-stop="${id}"]`);
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return null;
-      const dark = el.getAttribute("data-bow-dark") === "true";
-      const tilt = Number(el.getAttribute("data-bow-tilt") || "0");
-      const scale = Number(el.getAttribute("data-bow-scale") || "1");
-      return {
-        x: r.left + r.width / 2,
-        y: r.top + r.height / 2,
-        rot: tilt,
-        scale,
-        dark,
-      };
+    // Cache stop coordinates in document space to avoid getBoundingClientRect() layout thrashing on every frame
+    let cachedAnchors: CachedAnchor[] = [];
+    const measureAnchors = () => {
+      const sy = window.scrollY;
+      const sx = window.scrollX;
+      const list: CachedAnchor[] = [];
+      for (const id of stops) {
+        const el = document.querySelector<HTMLElement>(`[data-bow-stop="${id}"]`);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        list.push({
+          docX: r.left + r.width / 2 + sx,
+          docY: r.top + r.height / 2 + sy,
+          rot: Number(el.getAttribute("data-bow-tilt") || "0"),
+          scale: Number(el.getAttribute("data-bow-scale") || "1"),
+          dark: alwaysDark || el.getAttribute("data-bow-dark") === "true",
+        });
+      }
+      list.sort((a, b) => a.docY - b.docY);
+      cachedAnchors = list;
     };
 
-    const computeTarget = (): Pt | null => {
-      const focusY = window.innerHeight * 0.42;
-      const anchors: { pt: Pt; docY: number }[] = [];
-      const sy = window.scrollY;
+    measureAnchors();
+    // Re-measure cleanly once images/fonts settle
+    const settleTimers = [
+      window.setTimeout(measureAnchors, 450),
+      window.setTimeout(measureAnchors, 1400),
+    ];
 
-      for (const id of stops) {
-        const pt = getAnchorViewportPos(id);
-        if (pt) {
-          anchors.push({ pt, docY: pt.y + sy });
-        }
-      }
-      if (anchors.length === 0) return null;
-      anchors.sort((a, b) => a.docY - b.docY);
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(measureAnchors, 120);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("load", measureAnchors, { once: true });
 
+    const computeTarget = (sy: number, vh: number): Pt | null => {
+      if (cachedAnchors.length === 0) return null;
+      const focusY = vh * 0.42;
       const scrollFocus = sy + focusY;
-      if (sy < 40 || scrollFocus <= anchors[0].docY) return anchors[0].pt;
-      if (scrollFocus >= anchors[anchors.length - 1].docY) {
-        return anchors[anchors.length - 1].pt;
+
+      const toViewport = (a: CachedAnchor): Pt => ({
+        x: a.docX,
+        y: a.docY - sy,
+        rot: a.rot,
+        scale: a.scale,
+        dark: a.dark,
+      });
+
+      if (sy < 40 || scrollFocus <= cachedAnchors[0].docY) {
+        return toViewport(cachedAnchors[0]);
+      }
+      const last = cachedAnchors[cachedAnchors.length - 1];
+      if (scrollFocus >= last.docY) {
+        return toViewport(last);
       }
 
-      // Interpolate smoothly along a curved arc between the two surrounding stops
-      for (let i = 0; i < anchors.length - 1; i++) {
-        const a = anchors[i];
-        const b = anchors[i + 1];
+      for (let i = 0; i < cachedAnchors.length - 1; i++) {
+        const a = cachedAnchors[i];
+        const b = cachedAnchors[i + 1];
         if (scrollFocus >= a.docY && scrollFocus <= b.docY) {
           const span = Math.max(1, b.docY - a.docY);
           const rawT = (scrollFocus - a.docY) / span;
-          // Smoothstep easing for graceful departure and soft landing
           const t = rawT * rawT * (3 - 2 * rawT);
-          // Graceful curved horizontal swoosh proportional to travel distance
           const dir = i % 2 === 0 ? 1 : -1;
-          const arcAmp = Math.min(72, Math.abs(b.pt.x - a.pt.x) * 0.25 + 26);
+          const arcAmp = Math.min(68, Math.abs(b.docX - a.docX) * 0.24 + 24);
           const arcX = Math.sin(rawT * Math.PI) * arcAmp * dir;
-          const arcY = -Math.sin(rawT * Math.PI) * 18;
-          const bankRot = (b.pt.x - a.pt.x) * 0.045 * Math.sin(rawT * Math.PI);
+          const arcY = -Math.sin(rawT * Math.PI) * 16;
+          const bankRot = (b.docX - a.docX) * 0.045 * Math.sin(rawT * Math.PI);
 
           return {
-            x: a.pt.x + (b.pt.x - a.pt.x) * t + arcX,
-            y: a.pt.y + (b.pt.y - a.pt.y) * t + arcY,
-            rot: a.pt.rot + (b.pt.rot - a.pt.rot) * t + Math.max(-22, Math.min(22, bankRot)),
-            scale:
-              a.pt.scale +
-              (b.pt.scale - a.pt.scale) * t +
-              Math.sin(rawT * Math.PI) * 0.12,
-            dark: t < 0.5 ? a.pt.dark : b.pt.dark,
+            x: a.docX + (b.docX - a.docX) * t + arcX,
+            y: a.docY - sy + (b.docY - a.docY) * t + arcY,
+            rot: a.rot + (b.rot - a.rot) * t + Math.max(-22, Math.min(22, bankRot)),
+            scale: a.scale + (b.scale - a.scale) * t + Math.sin(rawT * Math.PI) * 0.1,
+            dark: alwaysDark || (t < 0.5 ? a.dark : b.dark),
           };
         }
       }
-      return anchors[0].pt;
+      return toViewport(cachedAnchors[0]);
     };
 
     let rafId = 0;
+    let lastTime = performance.now();
+    let paused = document.hidden;
+
     const tick = (now: number) => {
-      const target = computeTarget();
+      if (paused) {
+        rafId = 0;
+        return;
+      }
+
+      // Pace to <=60fps for smooth, cool mobile performance
+      if (now - lastTime < 15.5) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      lastTime = now;
+
+      const sy = window.scrollY;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const target = computeTarget(sy, vh);
       const s = stateRef.current;
 
       if (target) {
@@ -128,7 +174,6 @@ export function StoryBow({ stops }: StoryBowProps) {
           });
           s.initialized = true;
         } else {
-          // Spring-damped follow for liquid-smooth UX
           const dx = target.x - s.curX;
           const dy = target.y - s.curY;
           s.curX += dx * 0.16;
@@ -141,18 +186,9 @@ export function StoryBow({ stops }: StoryBowProps) {
           s.flapSpeed += (Math.min(1, speed / 18) - s.flapSpeed) * 0.18;
         }
 
-        // Update silk sparkle wake
-        s.trail[0].x += (s.curX - s.trail[0].x) * 0.34;
-        s.trail[0].y += (s.curY - s.trail[0].y) * 0.34;
-        for (let i = 1; i < TRAIL_COUNT; i++) {
-          s.trail[i].x += (s.trail[i - 1].x - s.trail[i].x) * 0.3;
-          s.trail[i].y += (s.trail[i - 1].y - s.trail[i].y) * 0.3;
-        }
-
         const bow = bowRef.current;
         if (bow) {
-          // Subtle idle breathing bob + playful twirl on tap
-          const idleBob = Math.sin(now * 0.0028) * 3.5;
+          const idleBob = Math.sin(now * 0.0028) * 3.2;
           const sinceClick = now - s.lastClickTime;
           const spin =
             sinceClick < 650
@@ -163,38 +199,73 @@ export function StoryBow({ stops }: StoryBowProps) {
               ? 1 + Math.sin((sinceClick / 450) * Math.PI) * 0.28
               : 1;
 
-          // Keep bow cleanly inside viewport margins (scaled down gracefully on phones)
-          const isMobile = window.innerWidth < 640;
+          const isMobile = vw < 640;
           const mobileFactor = isMobile ? 0.7 : 1;
           const pad = isMobile ? 22 : 26;
-          const cx = Math.max(pad, Math.min(window.innerWidth - pad, s.curX));
-          const cy = Math.max(pad, Math.min(window.innerHeight - pad, s.curY + idleBob));
+          const cx = Math.max(pad, Math.min(vw - pad, s.curX));
+          const cy = Math.max(pad, Math.min(vh - pad, s.curY + idleBob));
 
           bow.style.opacity = "1";
           bow.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(s.curRot + spin).toFixed(1)}deg) scale(${(s.curScale * mobileFactor * popScale).toFixed(3)})`;
-          bow.setAttribute("data-flying", s.flapSpeed > 0.12 ? "true" : "false");
-          bow.setAttribute("data-dark", s.curDark ? "true" : "false");
+
+          const isFlying = s.flapSpeed > 0.12;
+          if (isFlying !== s.lastWasFlying) {
+            s.lastWasFlying = isFlying;
+            bow.setAttribute("data-flying", isFlying ? "true" : "false");
+          }
+          if (s.curDark !== s.lastWasDark) {
+            s.lastWasDark = s.curDark;
+            bow.setAttribute("data-dark", s.curDark ? "true" : "false");
+          }
         }
 
-        // Update trailing silk dots
+        // Update trailing silk dots only while visible
+        s.trail[0].x += (s.curX - s.trail[0].x) * 0.34;
+        s.trail[0].y += (s.curY - s.trail[0].y) * 0.34;
+        for (let i = 1; i < TRAIL_COUNT; i++) {
+          s.trail[i].x += (s.trail[i - 1].x - s.trail[i].x) * 0.3;
+          s.trail[i].y += (s.trail[i - 1].y - s.trail[i].y) * 0.3;
+        }
+        const activeTrail = s.flapSpeed > 0.04;
         for (let i = 0; i < TRAIL_COUNT; i++) {
           const dot = trailRefs.current[i];
           if (!dot) continue;
-          const alpha = s.flapSpeed * (0.65 - i * 0.11);
-          const sz = Math.max(0.35, 1 - i * 0.15);
-          dot.style.opacity = alpha > 0.02 ? alpha.toFixed(3) : "0";
+          if (!activeTrail) {
+            if (dot.style.opacity !== "0") dot.style.opacity = "0";
+            continue;
+          }
+          const alpha = s.flapSpeed * (0.68 - i * 0.14);
+          const sz = Math.max(0.38, 1 - i * 0.17);
+          dot.style.opacity = alpha > 0.02 ? alpha.toFixed(2) : "0";
           dot.style.transform = `translate3d(${s.trail[i].x.toFixed(1)}px, ${s.trail[i].y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${sz.toFixed(2)})`;
           dot.style.backgroundColor =
-            i % 2 === 0 ? "#ff4d7c" : s.curDark ? "#f7dce6" : "#1b0a12";
+            i % 2 === 0 ? "#ff4d7c" : s.curDark ? "#fff7fa" : "#1b0a12";
         }
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
+    const onVisibility = () => {
+      paused = document.hidden;
+      if (!paused && !rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [stops]);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      settleTimers.forEach((t) => window.clearTimeout(t));
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("load", measureAnchors);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [stops, alwaysDark]);
 
   const handleTap = () => {
     stateRef.current.lastClickTime = performance.now();

@@ -1099,7 +1099,16 @@ movi-player::part(center-play) {
   overflow: hidden;
 }
 
-.pkm-sheen::after {
+.pkm-sheen-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.pkm-sheen::after,
+.pkm-sheen-layer::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1212,6 +1221,7 @@ movi-player::part(center-play) {
   .pkm-gentle-float,
   .pkm-live-ring,
   .pkm-sheen::after,
+  .pkm-sheen-layer::after,
   .pkm-tab-in,
   .pkm-lightbox-bg,
   .pkm-lightbox-card {
@@ -1466,4 +1476,32 @@ movi-player::part(center-play) {
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* Midnight Winter Velvet Mode for /get-app (removes fixed .paper SVG layer for zero lag) */
+body.winter-night {
+  background-color: #12060c !important;
+  background-image: none !important;
+  color: #fff7fa;
+}
+
+body.winter-night .paper {
+  display: none !important;
+}
+
+html.winter-night {
+  background-color: #12060c !important;
+}
+
+body.winter-night::-webkit-scrollbar-thumb {
+  background: rgba(255, 210, 228, 0.25);
+}
+
+.pkm-winter-sky {
+  background-color: #12060c;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -4%, rgba(255, 77, 124, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 38% at 88% 18%, rgba(29, 92, 70, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 65% 44% at 10% 48%, rgba(168, 52, 92, 0.15) 0%, transparent 64%),
+    radial-gradient(ellipse 70% 48% at 52% 96%, rgba(255, 77, 124, 0.12) 0%, transparent 68%);
 }

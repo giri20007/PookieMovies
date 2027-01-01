@@ -11,13 +11,13 @@ import {
   Download,
   Plus,
   Smartphone,
-  Snowflake,
   Tablet,
   X,
 } from "lucide-react";
 import { PookieMFooter } from "./PookieMBrand";
 import { StoryBow } from "./StoryBow";
 import { WinterSnow } from "./WinterSnow";
+import { ButtonSnowCap, MiniChristmasTree, SantaCap } from "./WinterDecor";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -49,16 +49,6 @@ const BOW_STOPS = [
   "install",
   "faq",
   "cta",
-];
-
-const HERO_PARTICLES = [
-  { left: "12%", top: "18%", size: 4, op: 0.3, dx: "10px", dy: "-16px", dur: "11s", delay: "0s", color: "#ff4d7c" },
-  { left: "24%", top: "54%", size: 3, op: 0.28, dx: "-8px", dy: "-22px", dur: "13s", delay: "1.2s", color: "#1b0a12" },
-  { left: "78%", top: "16%", size: 5, op: 0.26, dx: "-12px", dy: "-14px", dur: "12s", delay: "0.4s", color: "#ff4d7c" },
-  { left: "88%", top: "48%", size: 3.5, op: 0.32, dx: "9px", dy: "-20px", dur: "14s", delay: "2s", color: "#ff8fb0" },
-  { left: "58%", top: "12%", size: 3, op: 0.24, dx: "6px", dy: "-12px", dur: "10s", delay: "0.8s", color: "#fffafc" },
-  { left: "38%", top: "82%", size: 4, op: 0.25, dx: "-10px", dy: "-15px", dur: "12.5s", delay: "1.6s", color: "#ff4d7c" },
-  { left: "72%", top: "78%", size: 3.5, op: 0.28, dx: "8px", dy: "-18px", dur: "11.5s", delay: "2.4s", color: "#1b0a12" },
 ];
 
 const STAGE_ACTS = [
@@ -215,10 +205,12 @@ function MagneticLink({
   href,
   className,
   children,
+  topDecor,
 }: {
   href: string;
   className: string;
   children: React.ReactNode;
+  topDecor?: React.ReactNode;
 }) {
   const ref = useRef<HTMLAnchorElement>(null);
 
@@ -255,9 +247,11 @@ function MagneticLink({
       href={href}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
-      className={`active:scale-[0.97] ${className}`}
+      className={`relative active:scale-[0.97] ${className}`}
       style={{ willChange: "transform" }}
     >
+      <span aria-hidden="true" className="pkm-sheen-layer" />
+      {topDecor}
       {children}
     </a>
   );
@@ -270,7 +264,16 @@ export function GetAppClient({ release }: GetAppClientProps) {
   const [activeAct, setActiveAct] = useState(0);
   const [activeStep, setActiveStep] = useState(0);
   const [activeNav, setActiveNav] = useState<"showcase" | "gallery" | "install" | null>(null);
-  const [snowOn, setSnowOn] = useState(true);
+
+  // Switch document canvas to midnight winter velvet while /get-app is mounted (hides fixed .paper SVG layer)
+  useEffect(() => {
+    document.documentElement.classList.add("winter-night");
+    document.body.classList.add("winter-night");
+    return () => {
+      document.documentElement.classList.remove("winter-night");
+      document.body.classList.remove("winter-night");
+    };
+  }, []);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
@@ -956,12 +959,12 @@ export function GetAppClient({ release }: GetAppClientProps) {
   };
 
   return (
-    <div ref={rootRef} className="min-h-screen w-full overflow-x-clip text-[#1b0a12]">
-      {/* Seasonal Winter Snowfall (live 60/120fps canvas, toggleable) */}
-      <WinterSnow active={snowOn} />
+    <div ref={rootRef} className="pkm-winter-sky min-h-screen w-full overflow-x-clip text-[#fff7fa]">
+      {/* Lag-free sprite-cached snowfall over midnight velvet sky */}
+      <WinterSnow />
 
       {/* Living Scroll-Choreographed PookieM Bow (mobile, tablet & desktop) */}
-      <StoryBow stops={BOW_STOPS} />
+      <StoryBow stops={BOW_STOPS} alwaysDark />
 
       {/* Ultra-thin Scroll Progress Hairline */}
       <div
@@ -970,23 +973,30 @@ export function GetAppClient({ release }: GetAppClientProps) {
       >
         <div
           ref={progressBarRef}
-          className="h-full w-full origin-left bg-gradient-to-r from-[#ff4d7c] via-[#ff8fb0] to-[#1b0a12]"
+          className="h-full w-full origin-left bg-gradient-to-r from-[#ff4d7c] via-[#ff9ab5] to-[#ffe6ee]"
           style={{ transform: "scaleX(0)", willChange: "transform" }}
         />
       </div>
 
-      {/* Minimal Floating Top Navigation */}
+      {/* Minimal Floating Top Navigation (no backdrop-blur over live canvas for zero lag) */}
       <header className="sticky top-4 z-40 px-3 sm:px-4">
         <nav
           aria-label="Primary"
-          className="pkm-enter mx-auto flex w-fit max-w-full items-center gap-1 sm:gap-2 rounded-full border border-white/15 bg-[#190910]/90 px-2 py-1.5 sm:px-3.5 shadow-[0_14px_38px_-8px_rgba(27,10,18,0.42)] backdrop-blur-xl"
+          className="pkm-enter mx-auto flex w-fit max-w-full items-center gap-1 sm:gap-2 rounded-full border border-white/15 bg-[#1d0b14]/95 px-2.5 py-1.5 sm:px-3.5 shadow-[0_14px_38px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]"
           style={{ animationDelay: "40ms" }}
         >
           <a
             href="#top"
-            className="flex shrink-0 items-center px-2 sm:px-2.5 font-display text-[17px] tracking-wide text-[#fffafc] leading-none transition hover:opacity-85"
+            className="relative flex shrink-0 items-center px-2 sm:px-2.5 font-display text-[17px] tracking-wide text-[#fff7fa] leading-none transition hover:opacity-85"
           >
-            Pk<span className="text-[#ff4d7c]">M</span>
+            <span className="relative inline-block">
+              <SantaCap
+                className="pointer-events-none absolute -top-[10px] -left-[7px] h-[14px] w-[18px]"
+                rotate={-18}
+              />
+              P
+            </span>
+            k<span className="text-[#ff4d7c]">M</span>
           </a>
 
           <span className="h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
@@ -1003,7 +1013,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </a>
           <a
             href="#gallery"
-            className={`relative shrink-0 rounded-full px-2 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
+            className={`relative shrink-0 rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
               activeNav === "gallery"
                 ? "bg-white/15 text-white"
                 : "text-[#f7dce6]/75 hover:bg-white/5 hover:text-white"
@@ -1013,7 +1023,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </a>
           <a
             href="#install"
-            className={`relative shrink-0 rounded-full px-2 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
+            className={`relative shrink-0 rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
               activeNav === "install"
                 ? "bg-white/15 text-white"
                 : "text-[#f7dce6]/75 hover:bg-white/5 hover:text-white"
@@ -1022,24 +1032,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
             Install
           </a>
 
-          <button
-            type="button"
-            onClick={() => setSnowOn((v) => !v)}
-            aria-label={snowOn ? "Turn off winter snowfall" : "Turn on winter snowfall"}
-            title={snowOn ? "Winter mode on" : "Winter mode off"}
-            aria-pressed={snowOn}
-            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300 active:scale-90 ${
-              snowOn
-                ? "bg-white/15 text-[#e8f3ff]"
-                : "text-[#f7dce6]/50 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <Snowflake className="h-3.5 w-3.5" strokeWidth={2.1} />
-          </button>
-
           <MagneticLink
             href={release.downloadUrl}
-            className="pkm-sheen ml-0.5 sm:ml-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ff4d7c] px-3 sm:px-4 py-1.5 text-[12px] font-semibold text-white shadow-[0_6px_18px_-4px_rgba(255,77,124,0.65)] hover:bg-[#ff3b70]"
+            topDecor={<ButtonSnowCap compact />}
+            className="ml-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ff4d7c] px-3.5 sm:px-4 py-1.5 text-[12px] font-semibold text-white shadow-[0_6px_18px_-4px_rgba(255,77,124,0.65)] hover:bg-[#ff3b70]"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={2.25} />
             <span>Download</span>
@@ -1053,37 +1049,6 @@ export function GetAppClient({ release }: GetAppClientProps) {
         ref={heroSectionRef}
         className="relative mx-auto max-w-6xl px-5 pt-14 sm:pt-20"
       >
-        {/* Subtle animated gradient wash (visible smoothly on mobile & desktop) */}
-        <div
-          aria-hidden="true"
-          className="pkm-hero-wash pointer-events-none absolute -inset-x-16 -top-10 bottom-0 rounded-full opacity-75 sm:opacity-100"
-        />
-
-        {/* Delicate ambient particles (subset shown cleanly on mobile) */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          {HERO_PARTICLES.map((p, idx) => (
-            <span
-              key={idx}
-              className={`pkm-particle absolute rounded-full ${idx >= 4 ? "hidden sm:block" : ""}`}
-              style={
-                {
-                  left: p.left,
-                  top: p.top,
-                  width: p.size,
-                  height: p.size,
-                  backgroundColor: p.color,
-                  opacity: p.op,
-                  "--p-op": String(p.op),
-                  "--p-dx": p.dx,
-                  "--p-dy": p.dy,
-                  "--p-dur": p.dur,
-                  "--p-delay": p.delay,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
-
         {/* Giant drifting background watermark */}
         <div
           ref={mouseWatermarkRef}
@@ -1092,7 +1057,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
         >
           <div
             data-hero-watermark
-            className="font-display text-[clamp(8rem,26vw,22rem)] leading-none tracking-tight text-[#1b0a12]/[0.032] whitespace-nowrap"
+            className="font-display text-[clamp(8rem,26vw,22rem)] leading-none tracking-tight text-[#fff7fa]/[0.035] whitespace-nowrap"
             style={{ willChange: "transform" }}
           >
             POOKIEM
@@ -1100,17 +1065,23 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
 
         <div className="relative mx-auto max-w-3xl text-center">
-          {/* Animated PookieM letter-spawn mark */}
+          {/* Animated PookieM letter-spawn mark with festive Santa cap */}
           <div
             aria-label="PookieM"
-            className="mb-3 inline-flex items-center justify-center font-display text-[28px] sm:text-[34px] leading-none tracking-wide text-[#1b0a12] select-none"
+            className="mb-3 inline-flex items-center justify-center font-display text-[30px] sm:text-[38px] leading-none tracking-wide text-[#fff7fa] select-none"
           >
             {"PookieM".split("").map((ch, idx) => (
               <span
                 key={idx}
-                className={`pkm-hero-word-letter ${ch === "M" ? "text-[#ff4d7c]" : ""}`}
+                className={`pkm-hero-word-letter ${ch === "P" ? "relative" : ""} ${ch === "M" ? "text-[#ff4d7c]" : ""}`}
                 style={{ animationDelay: `${idx * 55}ms` }}
               >
+                {ch === "P" && (
+                  <SantaCap
+                    className="pointer-events-none absolute -top-[14px] -left-[10px] sm:-top-[16px] sm:-left-[12px] h-[20px] w-[25px] sm:h-[24px] sm:w-[30px]"
+                    rotate={-18}
+                  />
+                )}
                 {ch}
               </span>
             ))}
@@ -1119,12 +1090,9 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div className="block">
             <p
               data-hero-fade
-              className="inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/10 bg-[#fffafc]/70 px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#1b0a12]/65 backdrop-blur"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#1f0d16] px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-[#f7dce6]/85 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.5)]"
             >
-              <span className="relative flex h-2 w-2 items-center justify-center">
-                <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
-              </span>
+              <MiniChristmasTree className="h-[19px] w-[15px] shrink-0" />
               <span>Happy 2027</span>
               <span aria-hidden="true">·</span>
               <span>Android {release.version}</span>
@@ -1134,7 +1102,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </div>
 
           {/* Word-by-word masked headline reveal */}
-          <h1 className="relative mt-5 font-display uppercase leading-[0.95] tracking-[0.005em] text-[#1b0a12] text-[clamp(3.15rem,9vw,6rem)]">
+          <h1 className="relative mt-5 font-display uppercase leading-[0.95] tracking-[0.005em] text-[#fff7fa] text-[clamp(3.15rem,9vw,6rem)]">
             <span className="block overflow-hidden pb-1">
               <span data-hero-word className="inline-block mr-[0.22em]">
                 Watch
@@ -1168,20 +1136,21 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
           <p
             data-hero-fade
-            className="mx-auto mt-6 max-w-lg text-balance text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#1b0a12]/75"
+            className="mx-auto mt-6 max-w-lg text-balance text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#f7dce6]/75"
           >
             Pick a movie, share your room code, and press play at the same
             second. No popups, no subscriptions, just one{" "}
-            <span className="whitespace-nowrap">{release.sizeLabel} app.</span>
+            <span className="whitespace-nowrap text-[#fff7fa] font-medium">{release.sizeLabel} app.</span>
           </p>
 
           <div
             data-hero-fade
-            className="mt-9 flex flex-wrap items-center justify-center gap-4"
+            className="mt-10 flex flex-wrap items-center justify-center gap-4"
           >
             <MagneticLink
               href={release.downloadUrl}
-              className="pkm-sheen group inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/80 bg-[#ff4d7c] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_-8px_rgba(255,77,124,0.58),inset_0_1px_0_rgba(255,255,255,0.3)] hover:bg-[#f23d6f]"
+              topDecor={<ButtonSnowCap />}
+              className="group inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-[#ff4d7c] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_34px_-8px_rgba(255,77,124,0.62),inset_0_1px_0_rgba(255,255,255,0.3)] hover:bg-[#f23d6f]"
             >
               <Download
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5"
@@ -1194,7 +1163,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               href={release.releaseUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-[#1b0a12]/15 bg-[#fffafc]/70 px-6 py-3.5 text-[14px] font-medium text-[#1b0a12]/85 backdrop-blur transition hover:border-[#1b0a12]/35 hover:bg-[#fffafc] hover:-translate-y-0.5 active:scale-[0.97]"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#1f0d16] px-6 py-3.5 text-[14px] font-medium text-[#f7dce6]/90 transition hover:border-white/40 hover:bg-[#2a121e] hover:-translate-y-0.5 active:scale-[0.97]"
             >
               <span>Release notes</span>
               <ArrowUpRight className="h-4 w-4 opacity-65 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1209,9 +1178,9 @@ export function GetAppClient({ release }: GetAppClientProps) {
           >
             <a
               href="#showcase"
-              className="flex flex-col items-center gap-1.5 text-[#1b0a12]/45 transition hover:text-[#ff4d7c]"
+              className="flex flex-col items-center gap-1.5 text-[#f7dce6]/50 transition hover:text-[#ff4d7c]"
             >
-              <span className="flex h-8 w-5 justify-center rounded-full border border-[#1b0a12]/25 pt-1.5">
+              <span className="flex h-8 w-5 justify-center rounded-full border border-white/25 pt-1.5">
                 <span className="pkm-scroll-dot h-1.5 w-1 rounded-full bg-[#ff4d7c]" />
               </span>
             </a>
@@ -1220,11 +1189,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
         {/* Staged Real-Product Studio Composition (3D entrance + mouse parallax + scroll scrub) */}
         <div className="relative mx-auto mt-10 sm:mt-14 max-w-5xl pb-8 sm:pb-16">
-          {/* Refined floating glass ambient pills */}
+          {/* Refined floating velvet pills (no backdrop-blur for crisp 60fps over snow) */}
           <div
             data-hero-chip
             aria-hidden="true"
-            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute -left-4 top-8 z-30 rounded-full border border-white/15 bg-[#190910]/95 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute -left-4 top-8 z-30 rounded-full border border-white/15 bg-[#220e18] px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.6)]"
           >
             <span className="relative flex h-2 w-2 items-center justify-center">
               <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
@@ -1236,7 +1205,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div
             data-hero-chip
             aria-hidden="true"
-            className="pkm-chip-float-b hidden md:flex items-center gap-2 absolute -right-3 top-20 z-30 rounded-full border border-white/15 bg-[#190910]/95 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            className="pkm-chip-float-b hidden md:flex items-center gap-2 absolute -right-3 top-20 z-30 rounded-full border border-white/15 bg-[#220e18] px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.6)]"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
             <span className="font-mono tracking-wide">4K HDR · Zero ads</span>
@@ -1245,7 +1214,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div
             data-hero-chip
             aria-hidden="true"
-            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute right-6 bottom-6 z-30 rounded-full border border-white/15 bg-[#190910]/95 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute right-6 bottom-6 z-30 rounded-full border border-white/15 bg-[#220e18] px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.6)]"
           >
             <span className="flex h-3 items-end gap-[2.5px]">
               {[0, 0.2, 0.45, 0.15].map((delay, i) => (
@@ -1260,16 +1229,15 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </div>
 
           {/* Landscape Tablet Frame */}
-          <div ref={mouseTabletRef} style={{ willChange: "transform" }}>
+          <div ref={mouseTabletRef}>
             <div
               ref={heroTabletWrapRef}
               data-hero-device
               className="relative mx-auto w-full sm:w-[92%] sm:ml-auto"
-              style={{ willChange: "transform, opacity" }}
             >
               <TiltFrame maxTilt={3.2} className="rounded-[22px] sm:rounded-[30px]">
-                <div className="rounded-[22px] sm:rounded-[30px] border border-white/25 bg-[#16080f] p-2 sm:p-3 shadow-[0_38px_80px_-24px_rgba(27,10,18,0.45),0_12px_24px_-10px_rgba(27,10,18,0.22)]">
-                  <div className="overflow-hidden rounded-[15px] sm:rounded-[20px] bg-[#1b0a12] ring-1 ring-white/10">
+                <div className="rounded-[22px] sm:rounded-[30px] border border-white/20 bg-[#1a0912] p-2 sm:p-3 shadow-[0_38px_80px_-24px_rgba(0,0,0,0.8),0_0_50px_-20px_rgba(255,77,124,0.28)]">
+                  <div className="overflow-hidden rounded-[15px] sm:rounded-[20px] bg-[#12060c] ring-1 ring-white/10">
                     <img
                       src="/showcase/tablet-home.png"
                       alt="PookieMovies featured hero screen in landscape"
@@ -1286,9 +1254,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
           <div
             ref={mousePhoneRef}
             className="relative mx-auto -mt-14 w-[56%] max-w-[238px] sm:absolute sm:bottom-0 sm:left-0 sm:mt-0 sm:w-[236px]"
-            style={{ willChange: "transform" }}
           >
-            <div ref={heroPhoneWrapRef} data-hero-device style={{ willChange: "transform, opacity" }}>
+            <div ref={heroPhoneWrapRef} data-hero-device>
               <div className="pkm-gentle-float relative">
                 {/* Traveling bow Stop #2 */}
                 <span
@@ -1298,12 +1265,12 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   className="pointer-events-none absolute -right-2 -top-2 z-20 h-3 w-3"
                 />
                 <TiltFrame maxTilt={6} className="rounded-[30px]">
-                  <div className="rounded-[30px] border border-white/20 bg-[#14070d] p-2 shadow-[0_32px_68px_-16px_rgba(27,10,18,0.58),0_0_0_1px_rgba(27,10,18,0.3)]">
+                  <div className="rounded-[30px] border border-white/20 bg-[#180810] p-2 shadow-[0_32px_68px_-16px_rgba(0,0,0,0.88),0_0_32px_-14px_rgba(255,77,124,0.25)]">
                     <div
                       aria-hidden="true"
                       className="mx-auto mb-1.5 h-1 w-12 rounded-full bg-white/20"
                     />
-                    <div className="overflow-hidden rounded-[22px] bg-[#1d0b13] ring-1 ring-white/10">
+                    <div className="overflow-hidden rounded-[22px] bg-[#12060c] ring-1 ring-white/10">
                       <img
                         src="/showcase/mobile-home.png"
                         alt="PookieMovies Android phone home screen"
@@ -1321,10 +1288,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
       {/* QUIET SPEC STRIP */}
       <section className="mx-auto max-w-5xl px-5 py-10 sm:py-12">
-        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
+        <div data-gsap-line className="h-px bg-white/15" />
         <div
           data-gsap-stagger
-          className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#1b0a12]/12"
+          className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-white/10"
         >
           {[
             { label: "Playback Engine", value: "movi.wasm" },
@@ -1337,16 +1304,16 @@ export function GetAppClient({ release }: GetAppClientProps) {
               data-gsap-item
               className="px-4 py-6 text-center"
             >
-              <div className="font-display text-2xl sm:text-3xl tracking-wide text-[#1b0a12]">
+              <div className="font-display text-2xl sm:text-3xl tracking-wide text-[#fff7fa]">
                 {stat.value}
               </div>
-              <div className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#1b0a12]/55">
+              <div className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#f7dce6]/60">
                 {stat.label}
               </div>
             </div>
           ))}
         </div>
-        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
+        <div data-gsap-line className="h-px bg-white/15" />
       </section>
 
       {/* PINNED SCROLL-DRIVEN STORYTELLING STAGE (Tight 225vh runway on desktop) */}
@@ -1357,7 +1324,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
       >
         {/* Desktop Pinned Stage */}
         <div className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:items-center">
-          <div className="relative w-full overflow-hidden rounded-[36px] bg-[#16080f] px-12 py-12 text-[#fffafc] shadow-[0_36px_90px_-28px_rgba(27,10,18,0.58)]">
+          <div className="relative w-full overflow-hidden rounded-[36px] border border-white/10 bg-[#1c0a13] px-12 py-12 text-[#fff7fa] shadow-[0_36px_90px_-28px_rgba(0,0,0,0.8)]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 transition-[background] duration-700 ease-out"
@@ -1539,7 +1506,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
 
         {/* Mobile / Tablet Stacked Chapters (GSAP ScrollTrigger reveals) */}
-        <div className="lg:hidden relative overflow-hidden rounded-[28px] bg-[#16080f] px-6 py-14 text-[#fffafc] shadow-[0_28px_70px_-24px_rgba(27,10,18,0.5)] space-y-16">
+        <div className="lg:hidden relative overflow-hidden rounded-[28px] border border-white/10 bg-[#1c0a13] px-6 py-14 text-[#fff7fa] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.75)] space-y-16">
           {/* Traveling bow mobile stop (glows over dark card) */}
           <span
             data-bow-stop="stage-mobile"
@@ -1630,7 +1597,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               key={`top-${shot.src}`}
               type="button"
               onClick={() => openLightbox(shot)}
-              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/10 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
+              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-[#1b0912] shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)] transition duration-500 hover:scale-[1.03]"
             >
               <img
                 src={shot.src}
@@ -1656,7 +1623,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               key={`bot-${shot.src}`}
               type="button"
               onClick={() => openLightbox(shot)}
-              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/10 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
+              className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-[#1b0912] shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)] transition duration-500 hover:scale-[1.03]"
             >
               <img
                 src={shot.src}
@@ -1692,21 +1659,21 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]">
               Screenshots
             </p>
-            <h2 className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]">
+            <h2 className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#fff7fa]">
               Look around inside.
             </h2>
           </div>
 
-          {/* Animated sliding pill switcher */}
+          {/* Animated sliding pill switcher (no backdrop-blur for silky scrolling) */}
           <div
             data-gsap-item
             role="tablist"
             aria-label="Device screenshot view"
-            className="relative inline-grid w-fit grid-cols-2 items-center rounded-full border border-[#1b0a12]/10 bg-[#fffafc]/80 p-1 backdrop-blur shadow-sm"
+            className="relative inline-grid w-fit grid-cols-2 items-center rounded-full border border-white/15 bg-[#1f0d16] p-1 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.65)]"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-[#1b0a12] shadow-md transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className="pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-[#ff4d7c] shadow-[0_6px_16px_-4px_rgba(255,77,124,0.65)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{
                 transform:
                   galleryMode === "phone"
@@ -1721,8 +1688,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
               onClick={() => setGalleryMode("phone")}
               className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${
                 galleryMode === "phone"
-                  ? "text-[#fffafc]"
-                  : "text-[#1b0a12]/65 hover:text-[#1b0a12]"
+                  ? "text-white"
+                  : "text-[#f7dce6]/70 hover:text-white"
               }`}
             >
               <Smartphone className="h-3.5 w-3.5" />
@@ -1735,8 +1702,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
               onClick={() => setGalleryMode("tablet")}
               className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${
                 galleryMode === "tablet"
-                  ? "text-[#fffafc]"
-                  : "text-[#1b0a12]/65 hover:text-[#1b0a12]"
+                  ? "text-white"
+                  : "text-[#f7dce6]/70 hover:text-white"
               }`}
             >
               <Tablet className="h-3.5 w-3.5" />
@@ -1760,7 +1727,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                     maxTilt={5.5}
                     className="mx-auto max-w-[270px] rounded-[34px]"
                   >
-                    <div className="rounded-[34px] border border-white/25 bg-[#16080f] p-2 shadow-[0_28px_56px_-22px_rgba(27,10,18,0.45)] transition duration-500 group-hover:shadow-[0_34px_64px_-20px_rgba(27,10,18,0.55)]">
+                    <div className="rounded-[34px] border border-white/20 bg-[#1a0912] p-2 shadow-[0_28px_56px_-22px_rgba(0,0,0,0.8)] transition duration-500 group-hover:shadow-[0_34px_64px_-20px_rgba(255,77,124,0.28)]">
                       <div className="overflow-hidden rounded-[26px]">
                         <img
                           src={shot.src}
@@ -1772,10 +1739,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
                     </div>
                   </TiltFrame>
                   <div className="mt-5 text-center">
-                    <div className="text-[15px] font-semibold text-[#1b0a12]">
+                    <div className="text-[15px] font-semibold text-[#fff7fa]">
                       {shot.title}
                     </div>
-                    <div className="mt-1 text-[13px] text-[#1b0a12]/60">
+                    <div className="mt-1 text-[13px] text-[#f7dce6]/65">
                       {shot.caption}
                     </div>
                   </div>
@@ -1790,9 +1757,9 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   data-gallery-card
                   type="button"
                   onClick={() => openLightbox(shot)}
-                  className="group overflow-hidden rounded-[22px] border border-[#1b0a12]/10 bg-[#fffafc]/85 text-left shadow-[0_18px_42px_-22px_rgba(27,10,18,0.28)] transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-22px_rgba(27,10,18,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c]"
+                  className="group overflow-hidden rounded-[22px] border border-white/15 bg-[#1b0a13] text-left shadow-[0_18px_42px_-22px_rgba(0,0,0,0.75)] transition duration-500 hover:-translate-y-1.5 hover:border-white/25 hover:shadow-[0_28px_60px_-22px_rgba(255,77,124,0.24)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c]"
                 >
-                  <div className="overflow-hidden bg-[#16080f]">
+                  <div className="overflow-hidden bg-[#12060c]">
                     <img
                       src={shot.src}
                       alt={shot.title}
@@ -1802,21 +1769,21 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   </div>
                   <div className="flex items-center justify-between gap-3 px-5 py-4">
                     <div>
-                      <div className="text-[15px] font-semibold text-[#1b0a12]">
+                      <div className="text-[15px] font-semibold text-[#fff7fa]">
                         {shot.title}
                       </div>
-                      <div className="mt-0.5 text-[13px] text-[#1b0a12]/60">
+                      <div className="mt-0.5 text-[13px] text-[#f7dce6]/65">
                         {shot.caption}
                       </div>
                     </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#1b0a12]/35 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#ff4d7c]" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#f7dce6]/45 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#ff4d7c]" />
                   </div>
                 </button>
               ))}
             </div>
           )}
         </div>
-        <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-[#1b0a12]/40 sm:hidden">
+        <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-[#f7dce6]/50 sm:hidden">
           Swipe left or right to switch devices
         </p>
       </section>
@@ -1838,14 +1805,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
                 </p>
                 <h2
                   data-gsap-item
-                  className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]"
+                  className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#fff7fa]"
                 >
                   Ready in under a minute.
                 </h2>
               </div>
               <span
                 data-gsap-item
-                className="inline-flex items-center gap-2 rounded-full border border-[#1b0a12]/10 bg-[#fffafc]/75 px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#1b0a12]/70"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#1f0d16] px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#f7dce6]/85"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
                 Step {Math.min(3, activeStep + 1)} of 3
@@ -1855,11 +1822,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <div className="relative mt-10 pl-12">
               <div
                 aria-hidden="true"
-                className="absolute left-[17px] top-6 bottom-6 w-[2px] rounded-full bg-[#1b0a12]/15 overflow-hidden"
+                className="absolute left-[17px] top-6 bottom-6 w-[2px] rounded-full bg-white/15 overflow-hidden"
               >
                 <div
                   ref={installSpineRef}
-                  className="h-full w-full origin-top bg-gradient-to-b from-[#ff4d7c] to-[#1b0a12]"
+                  className="h-full w-full origin-top bg-gradient-to-b from-[#ff4d7c] to-[#ffe6ee]"
                   style={{ transform: "scaleY(0)", willChange: "transform" }}
                 />
               </div>
@@ -1892,15 +1859,15 @@ export function GetAppClient({ release }: GetAppClientProps) {
                       onFocus={() => setActiveStep(i)}
                       className={`group relative rounded-2xl border px-5 py-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isCurrent
-                          ? "border-[#ff4d7c]/30 bg-[#fffafc]/80 shadow-[0_14px_32px_-20px_rgba(255,77,124,0.35)] translate-x-1"
-                          : "border-transparent bg-transparent hover:border-[#1b0a12]/10 hover:bg-[#fffafc]/50 hover:translate-x-1"
+                          ? "border-[#ff4d7c]/40 bg-[#1e0c15] shadow-[0_14px_32px_-20px_rgba(255,77,124,0.35)] translate-x-1"
+                          : "border-transparent bg-transparent hover:border-white/15 hover:bg-[#190a12] hover:translate-x-1"
                       }`}
                     >
                       <span
                         className={`absolute -left-12 top-4 flex h-9 w-9 items-center justify-center rounded-full border font-mono text-xs font-bold transition-all duration-500 ${
                           lit
                             ? "border-[#ff4d7c] bg-[#ff4d7c] text-white scale-110 shadow-[0_8px_20px_-6px_rgba(255,77,124,0.7)]"
-                            : "border-[#1b0a12]/20 bg-[#fffafc] text-[#1b0a12]/55"
+                            : "border-white/20 bg-[#1a0a12] text-[#f7dce6]/65"
                         }`}
                       >
                         {isCurrent && (
@@ -1915,10 +1882,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
                           step.num
                         )}
                       </span>
-                      <h3 className="text-lg font-semibold text-[#1b0a12]">
+                      <h3 className="text-lg font-semibold text-[#fff7fa]">
                         {step.title}
                       </h3>
-                      <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#1b0a12]/70">
+                      <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#f7dce6]/75">
                         {step.desc}
                       </p>
                     </li>
@@ -1932,28 +1899,29 @@ export function GetAppClient({ release }: GetAppClientProps) {
             {/* Traveling bow Stop #5 */}
             <span
               data-bow-stop="install"
+              data-bow-dark="true"
               data-bow-tilt="14"
               data-bow-scale="0.92"
               className="pointer-events-none absolute -top-3 right-6 z-20 h-3 w-3"
             />
             <div data-release-card>
               <TiltFrame maxTilt={3.2} className="rounded-[24px]">
-                <div className="rounded-[24px] border border-[#1b0a12]/10 bg-[#fffafc]/90 p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(27,10,18,0.28)] backdrop-blur">
-                  <div className="flex items-start justify-between gap-4 border-b border-[#1b0a12]/10 pb-5">
+                <div className="rounded-[24px] border border-white/15 bg-[#1c0a13] p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]">
+                  <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
                     <div>
-                      <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#1b0a12]/50">
+                      <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#f7dce6]/55">
                         Release Details
                       </p>
-                      <h3 className="mt-1 font-display text-2xl uppercase tracking-wide text-[#1b0a12]">
+                      <h3 className="mt-1 font-display text-2xl uppercase tracking-wide text-[#fff7fa]">
                         PookieMovies.apk
                       </h3>
                     </div>
-                    <span className="rounded-full bg-[#1b0a12] px-3 py-1 font-mono text-[11px] font-medium text-[#f7dce6]">
+                    <span className="rounded-full border border-[#ff4d7c]/40 bg-[#ff4d7c]/15 px-3 py-1 font-mono text-[11px] font-medium text-[#ff9ab5]">
                       {release.version}
                     </span>
                   </div>
 
-                  <dl className="divide-y divide-[#1b0a12]/10 text-[13px]">
+                  <dl className="divide-y divide-white/10 text-[13px]">
                     {[
                       ["Package", "com.pookiemovies.app"],
                       ["Size", release.sizeLabel],
@@ -1966,18 +1934,19 @@ export function GetAppClient({ release }: GetAppClientProps) {
                         key={label}
                         className="flex items-center justify-between gap-4 py-3"
                       >
-                        <dt className="text-[#1b0a12]/55">{label}</dt>
-                        <dd className="font-mono text-[12px] font-medium text-[#1b0a12] text-right break-all">
+                        <dt className="text-[#f7dce6]/60">{label}</dt>
+                        <dd className="font-mono text-[12px] font-medium text-[#fff7fa] text-right break-all">
                           {value}
                         </dd>
                       </div>
                     ))}
                   </dl>
 
-                  <div className="mt-6 flex flex-col gap-2.5">
+                  <div className="mt-7 flex flex-col gap-2.5">
                     <MagneticLink
                       href={release.downloadUrl}
-                      className="pkm-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ff4d7c] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_12px_26px_-8px_rgba(255,77,124,0.55)] hover:bg-[#f23d6f]"
+                      topDecor={<ButtonSnowCap />}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ff4d7c] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_12px_26px_-8px_rgba(255,77,124,0.6)] hover:bg-[#f23d6f]"
                     >
                       <Download className="h-4 w-4" strokeWidth={2.25} />
                       Download {release.version}
@@ -1986,7 +1955,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                       href={release.releaseUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#1b0a12]/15 px-5 py-2.5 text-[13px] font-medium text-[#1b0a12]/80 transition hover:border-[#1b0a12]/30 hover:text-[#1b0a12] active:scale-[0.98]"
+                      className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/20 px-5 py-2.5 text-[13px] font-medium text-[#f7dce6]/85 transition hover:border-white/40 hover:bg-white/5 hover:text-white active:scale-[0.98]"
                     >
                       <span>Open on GitHub</span>
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -2004,6 +1973,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
         {/* Traveling bow Stop #6 */}
         <span
           data-bow-stop="faq"
+          data-bow-dark="true"
           data-bow-tilt="-14"
           data-bow-scale="0.88"
           className="pointer-events-none absolute -left-2 top-28 h-3 w-3"
@@ -2017,14 +1987,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </p>
           <h2
             data-gsap-item
-            className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]"
+            className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#fff7fa]"
           >
             Good to know.
           </h2>
         </div>
 
-        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
-        <div data-gsap-stagger className="divide-y divide-[#1b0a12]/14">
+        <div data-gsap-line className="h-px bg-white/15" />
+        <div data-gsap-stagger className="divide-y divide-white/15">
           {FAQS.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
@@ -2035,14 +2005,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   aria-expanded={isOpen}
                   className="group flex w-full items-center justify-between gap-6 py-5 text-left"
                 >
-                  <span className="text-[15.5px] font-semibold text-[#1b0a12] transition-colors group-hover:text-[#ff4d7c]">
+                  <span className="text-[15.5px] font-semibold text-[#fff7fa] transition-colors group-hover:text-[#ff4d7c]">
                     {item.q}
                   </span>
                   <span
                     className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
                       isOpen
-                        ? "border-[#1b0a12] bg-[#1b0a12] text-[#fffafc] rotate-45"
-                        : "border-[#1b0a12]/15 text-[#1b0a12]/70 group-hover:border-[#ff4d7c] group-hover:text-[#ff4d7c]"
+                        ? "border-[#ff4d7c] bg-[#ff4d7c] text-white rotate-45"
+                        : "border-white/20 text-[#f7dce6]/80 group-hover:border-[#ff4d7c] group-hover:text-[#ff4d7c]"
                     }`}
                   >
                     <Plus className="h-3.5 w-3.5" strokeWidth={2.25} />
@@ -2053,7 +2023,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   data-open={isOpen ? "true" : "false"}
                 >
                   <div className="pkm-acc-inner">
-                    <p className="pb-5 pr-10 text-[14.5px] leading-[1.7] text-[#1b0a12]/70">
+                    <p className="pb-5 pr-10 text-[14.5px] leading-[1.7] text-[#f7dce6]/75">
                       {item.a}
                     </p>
                   </div>
@@ -2062,20 +2032,42 @@ export function GetAppClient({ release }: GetAppClientProps) {
             );
           })}
         </div>
-        <div data-gsap-line className="h-px bg-[#1b0a12]/15" />
+        <div data-gsap-line className="h-px bg-white/15" />
       </section>
 
-      {/* CLOSING CALL TO ACTION */}
+      {/* CLOSING CALL TO ACTION (festive snowbank & evergreen trees) */}
       <section className="mx-auto max-w-5xl px-5 pt-24 sm:pt-28 pb-12">
         <div
           ref={ctaCardRef}
-          className="relative overflow-hidden rounded-[32px] bg-[#16080f] px-6 py-16 sm:px-14 sm:py-20 text-center text-[#fffafc] shadow-[0_32px_80px_-28px_rgba(27,10,18,0.52)]"
-          style={{ willChange: "transform, opacity" }}
+          className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#1b0a13] px-6 pt-16 pb-20 sm:px-14 sm:pt-20 sm:pb-24 text-center text-[#fff7fa] shadow-[0_32px_80px_-28px_rgba(0,0,0,0.85)]"
+          style={{
+            backgroundImage:
+              "radial-gradient(ellipse 68% 58% at 50% 0%, rgba(255,77,124,0.28), transparent 65%), radial-gradient(ellipse 46% 48% at 15% 100%, rgba(29,92,70,0.24), transparent 65%), radial-gradient(ellipse 46% 48% at 85% 100%, rgba(29,92,70,0.24), transparent 65%)",
+          }}
         >
-          <div
+          {/* Decorative Christmas trees flanking the snowbank */}
+          <MiniChristmasTree className="absolute bottom-3 left-4 sm:left-10 h-14 w-11 sm:h-20 sm:w-16 opacity-95" />
+          <MiniChristmasTree className="absolute bottom-3 right-4 sm:right-10 h-12 w-10 sm:h-16 sm:w-14 opacity-90" />
+
+          {/* Gentle snowbank drift curve across bottom edge */}
+          <svg
+            viewBox="0 0 1200 64"
+            preserveAspectRatio="none"
             aria-hidden="true"
-            className="pkm-ambient-orb pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-64 w-[540px] rounded-full bg-[#ff4d7c]/30 blur-3xl"
-          />
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-8 sm:h-11 w-full"
+          >
+            <path
+              d="M0 32 Q160 6 330 28 T700 22 T1020 30 T1200 18 L1200 64 L0 64 Z"
+              fill="#fff7fa"
+              opacity="0.16"
+            />
+            <path
+              d="M0 44 Q200 22 420 42 T840 34 T1200 40 L1200 64 L0 64 Z"
+              fill="#fff7fa"
+              opacity="0.88"
+            />
+          </svg>
+
           <p className="relative font-mono text-[11px] uppercase tracking-[0.22em] text-[#ff8fb0]">
             PookieMovies · {release.version}
           </p>
@@ -2093,13 +2085,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
               />
             </span>
           </h2>
-          <p className="relative mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[#f7dce6]/75">
+          <p className="relative mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[#f7dce6]/80">
             Free, lightweight, and built without ads for phones and tablets.
           </p>
-          <div className="relative mt-9 flex flex-wrap items-center justify-center gap-4">
+          <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
             <MagneticLink
               href={release.downloadUrl}
-              className="pkm-sheen group inline-flex items-center gap-2.5 rounded-full bg-[#ff4d7c] px-8 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_-8px_rgba(255,77,124,0.65)] hover:bg-[#ff3b70]"
+              topDecor={<ButtonSnowCap />}
+              className="group inline-flex items-center gap-2.5 rounded-full bg-[#ff4d7c] px-8 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_-8px_rgba(255,77,124,0.65)] hover:bg-[#ff3b70]"
             >
               <Download
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5"
@@ -2111,7 +2104,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               href="https://github.com/giri20007/PookieMovies"
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-white/20 px-6 py-3.5 text-[14px] font-medium text-[#f7dce6] transition hover:border-white/45 hover:bg-white/5 hover:-translate-y-0.5 active:scale-[0.97]"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#25101b] px-6 py-3.5 text-[14px] font-medium text-[#f7dce6] transition hover:border-white/45 hover:bg-[#311524] hover:-translate-y-0.5 active:scale-[0.97]"
             >
               <span>Source on GitHub</span>
               <ArrowUpRight className="h-4 w-4 opacity-70 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -2121,7 +2114,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
       </section>
 
       <div data-footer-wrap className="px-5 pb-10">
-        <PookieMFooter />
+        <PookieMFooter tone="dark" holiday />
       </div>
 
       {/* Screenshot Lightbox with Swipe & Prev/Next controls */}
@@ -2133,7 +2126,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           onClick={() => setLightboxIdx(null)}
           onTouchStart={onGalleryTouchStart}
           onTouchEnd={onLightboxTouchEnd}
-          className="pkm-lightbox-bg fixed inset-0 z-50 flex items-center justify-center bg-[#11050b]/85 p-4 backdrop-blur-md"
+          className="pkm-lightbox-bg fixed inset-0 z-50 flex items-center justify-center bg-[#0b0408]/90 p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
