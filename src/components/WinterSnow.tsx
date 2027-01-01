@@ -2,12 +2,6 @@
 
 import React, { useEffect, useRef } from "react";
 
-export type WinterThemeId = "berry" | "rose" | "twilight" | "blush" | "midnight";
-
-interface WinterSnowProps {
-  theme?: WinterThemeId;
-}
-
 interface Flake {
   x: number;
   y: number;
@@ -26,36 +20,15 @@ interface Flake {
 
 interface SpriteSpec {
   rgb: string;
-  outline?: string;
+  outline: string;
 }
 
-const SNOW_PALETTES: Record<WinterThemeId, SpriteSpec[]> = {
-  berry: [
-    { rgb: "255, 252, 255" },
-    { rgb: "255, 232, 243" },
-    { rgb: "218, 238, 255" },
-  ],
-  rose: [
-    { rgb: "255, 253, 255" },
-    { rgb: "255, 236, 245" },
-    { rgb: "222, 240, 255" },
-  ],
-  twilight: [
-    { rgb: "255, 252, 255", outline: "rgba(110, 32, 66, 0.28)" },
-    { rgb: "210, 234, 255", outline: "rgba(70, 108, 152, 0.24)" },
-    { rgb: "255, 118, 156", outline: "rgba(255, 255, 255, 0.65)" },
-  ],
-  blush: [
-    { rgb: "120, 178, 238", outline: "rgba(255, 255, 255, 0.85)" },
-    { rgb: "255, 92, 138", outline: "rgba(255, 255, 255, 0.72)" },
-    { rgb: "255, 252, 255", outline: "rgba(138, 62, 96, 0.34)" },
-  ],
-  midnight: [
-    { rgb: "255, 252, 255" },
-    { rgb: "255, 232, 241" },
-    { rgb: "214, 236, 255" },
-  ],
-};
+// Tuned specifically for the confirmed Fade theme (rosy pink top -> soft blush bottom)
+const FADE_SNOW_PALETTE: SpriteSpec[] = [
+  { rgb: "255, 252, 255", outline: "rgba(110, 32, 66, 0.28)" },
+  { rgb: "210, 234, 255", outline: "rgba(70, 108, 152, 0.24)" },
+  { rgb: "255, 118, 156", outline: "rgba(255, 255, 255, 0.65)" },
+];
 
 function buildDotSprite(spec: SpriteSpec): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -63,12 +36,10 @@ function buildDotSprite(spec: SpriteSpec): HTMLCanvasElement {
   c.height = 24;
   const ctx = c.getContext("2d");
   if (!ctx) return c;
-  if (spec.outline) {
-    ctx.beginPath();
-    ctx.arc(12, 12, 6.2, 0, Math.PI * 2);
-    ctx.fillStyle = spec.outline;
-    ctx.fill();
-  }
+  ctx.beginPath();
+  ctx.arc(12, 12, 6.2, 0, Math.PI * 2);
+  ctx.fillStyle = spec.outline;
+  ctx.fill();
   const g = ctx.createRadialGradient(12, 12, 1, 12, 12, 10.5);
   g.addColorStop(0, `rgba(${spec.rgb}, 1)`);
   g.addColorStop(0.5, `rgba(${spec.rgb}, 0.78)`);
@@ -102,9 +73,7 @@ function buildCrystalSprite(spec: SpriteSpec): HTMLCanvasElement {
       ctx.rotate(Math.PI / 3);
     }
   };
-  if (spec.outline) {
-    drawArms(spec.outline, 3.0);
-  }
+  drawArms(spec.outline, 3.0);
   drawArms(`rgba(${spec.rgb}, 0.96)`, 1.65);
   ctx.fillStyle = `rgba(${spec.rgb}, 0.96)`;
   ctx.beginPath();
@@ -114,11 +83,11 @@ function buildCrystalSprite(spec: SpriteSpec): HTMLCanvasElement {
 }
 
 /**
- * Lag-free sprite-cached canvas snowfall tuned per theme palette.
+ * Lag-free sprite-cached canvas snowfall tuned for PookieMovies' Fade winter theme.
  * Caps DPR to 1 on mobile (<=1.25 desktop), pauses when tab is hidden,
  * paces cleanly at <=60fps, and respects prefers-reduced-motion.
  */
-export function WinterSnow({ theme = "berry" }: WinterSnowProps) {
+export function WinterSnow() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -148,10 +117,8 @@ export function WinterSnow({ theme = "berry" }: WinterSnowProps) {
     };
     setSize();
 
-    const palette = SNOW_PALETTES[theme] || SNOW_PALETTES.berry;
-    const dotSprites = palette.map(buildDotSprite);
-    const crystalSprites = palette.map(buildCrystalSprite);
-
+    const dotSprites = FADE_SNOW_PALETTE.map(buildDotSprite);
+    const crystalSprites = FADE_SNOW_PALETTE.map(buildCrystalSprite);
     const count = isMobile ? 28 : 50;
 
     const makeFlake = (randomY: boolean): Flake => {
@@ -179,11 +146,11 @@ export function WinterSnow({ theme = "berry" }: WinterSnowProps) {
           ? 0.72 + Math.random() * 0.25
           : layer > 0.45
           ? 0.64 + Math.random() * 0.28
-          : 0.4 + Math.random() * 0.24,
+          : 0.42 + Math.random() * 0.24,
         rot: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 0.007,
         crystal,
-        tintIdx: Math.floor(Math.random() * palette.length),
+        tintIdx: Math.floor(Math.random() * FADE_SNOW_PALETTE.length),
       };
     };
 
@@ -278,7 +245,7 @@ export function WinterSnow({ theme = "berry" }: WinterSnowProps) {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [theme]);
+  }, []);
 
   return (
     <canvas

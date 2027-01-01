@@ -3,49 +3,61 @@
 import React, { useEffect, useRef, useState } from "react";
 
 interface StoryBowProps {
-  /** Ordered data-bow-stop attribute values to fly between on scroll */
-  stops: string[];
-  /** Force luminous dark-background glow & cream sparkle dots everywhere */
-  alwaysDark?: boolean;
+  /** Unused legacy prop retained only if passed; random perching queries [data-bow-perch] */
+  stops?: string[];
 }
 
-interface CachedAnchor {
+interface ActivePerch {
+  el: HTMLElement;
+  useLeft: boolean;
+  tilt: number;
+  scale: number;
+  dark: boolean;
   docX: number;
   docY: number;
-  rot: number;
-  scale: number;
-  dark: boolean;
-}
-
-interface Pt {
-  x: number;
-  y: number;
-  rot: number;
-  scale: number;
-  dark: boolean;
 }
 
 const TRAIL_COUNT = 4;
 
-export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
+/**
+ * Living PookieM butterfly/bow matching the main app's playful random-perching behavior:
+ * - Picks visible cards, device frames, buttons, and headlines marked [data-bow-perch]
+ * - Lands gently on their top-left or top-right corner with resting wing breathing
+ * - Spontaneously hops to another random visible element every 3.4-5.4 seconds
+ * - Follows scroll gracefully and lands on a nearby visible perch ~280ms after scrolling stops
+ * - Tap/click makes it twirl with a sparkle burst and flutter away to a new random perch
+ *
+ * Performance: zero getBoundingClientRect() calls inside the rAF loop; only measures on hop/scroll-end.
+ */
+export function StoryBow({}: StoryBowProps) {
   const bowRef = useRef<HTMLButtonElement>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const hopTriggerRef = useRef<(() => void) | null>(null);
   const [burstKey, setBurstKey] = useState(0);
   const [showBurst, setShowBurst] = useState(false);
 
-  // Physics state kept outside React renders for locked 60fps
   const stateRef = useRef({
     curX: -100,
     curY: -100,
+    startX: -100,
+    startY: -100,
+    targetX: -100,
+    targetY: -100,
+    flightStart: 0,
+    flightDur: 900,
+    arcDir: 1,
+    arcAmp: 46,
+    inFlight: false,
     curRot: 0,
+    targetRot: -12,
     curScale: 1,
-    curDark: alwaysDark,
+    targetScale: 1,
+    curDark: true,
     initialized: false,
-    flapSpeed: 0,
     trail: Array.from({ length: TRAIL_COUNT }, () => ({ x: -100, y: -100 })),
     lastClickTime: 0,
     lastWasFlying: false,
-    lastWasDark: alwaysDark,
+    lastWasDark: true,
   });
 
   useEffect(() => {
@@ -54,93 +66,219 @@ export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
 
-    // Cache stop coordinates in document space to avoid getBoundingClientRect() layout thrashing on every frame
-    let cachedAnchors: CachedAnchor[] = [];
-    const measureAnchors = () => {
+    let activePerch: ActivePerch | null = null;
+    let hopTimer = 0;
+    let scrollSettleTimer = 0;
+    let paused = document.hidden;
+
+    const getElementPerchCoords = (
+      el: HTMLElement,
+      useLeft: boolean,
+      vw: number,
+      sy: number,
+      sx: number
+    ) => {
+      const r = el.getBoundingClientRect();
+      const padEdge = vw < 640 ? 22 : 28;
+      // Sit right on the top corner edge like the main app's TravelingBow
+      const rawX = useLeft ? r.left + 12 : r.right - 12;
+      const x = Math.max(padEdge, Math.min(vw - padEdge, rawX));
+      const y = r.top + 2;
+      return { x, y, docX: x + sx, docY: y + sy };
+    };
+
+    const launchTo = (perch: ActivePerch, now: number) => {
+      const s = stateRef.current;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
       const sy = window.scrollY;
       const sx = window.scrollX;
-      const list: CachedAnchor[] = [];
-      for (const id of stops) {
-        const el = document.querySelector<HTMLElement>(`[data-bow-stop="${id}"]`);
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 && r.height === 0) continue;
-        list.push({
-          docX: r.left + r.width / 2 + sx,
-          docY: r.top + r.height / 2 + sy,
-          rot: Number(el.getAttribute("data-bow-tilt") || "0"),
-          scale: Number(el.getAttribute("data-bow-scale") || "1"),
-          dark: alwaysDark || el.getAttribute("data-bow-dark") === "true",
+
+      const coords = getElementPerchCoords(perch.el, perch.useLeft, vw, sy, sx);
+      perch.docX = coords.docX;
+      perch.docY = coords.docY;
+      activePerch = perch;
+
+      const destX = coords.x;
+      const destY = Math.max(24, Math.min(vh - 28, coords.y));
+
+      if (!s.initialized) {
+        s.curX = destX;
+        s.curY = destY;
+        s.startX = destX;
+        s.startY = destY;
+        s.targetX = destX;
+        s.targetY = destY;
+        s.curRot = perch.tilt;
+        s.targetRot = perch.tilt;
+        s.curScale = perch.scale;
+        s.targetScale = perch.scale;
+        s.curDark = perch.dark;
+        s.inFlight = false;
+        s.trail.forEach((p) => {
+          p.x = destX;
+          p.y = destY;
         });
+        s.initialized = true;
+        return;
       }
-      list.sort((a, b) => a.docY - b.docY);
-      cachedAnchors = list;
+
+      const dist = Math.hypot(destX - s.curX, destY - s.curY);
+      s.startX = s.curX;
+      s.startY = s.curY;
+      s.targetX = destX;
+      s.targetY = destY;
+      s.targetRot = perch.tilt;
+      s.targetScale = perch.scale;
+      s.curDark = perch.dark;
+      s.flightStart = now;
+      s.flightDur = Math.max(620, Math.min(1320, 480 + dist * 1.15));
+      s.arcDir = Math.random() < 0.5 ? 1 : -1;
+      s.arcAmp = Math.min(76, 26 + dist * 0.14);
+      s.inFlight = true;
     };
 
-    measureAnchors();
-    // Re-measure cleanly once images/fonts settle
-    const settleTimers = [
-      window.setTimeout(measureAnchors, 450),
-      window.setTimeout(measureAnchors, 1400),
-    ];
+    const pickRandomVisiblePerch = (excludeEl?: HTMLElement | null) => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const sy = window.scrollY;
+      const sx = window.scrollX;
+      const nodes = document.querySelectorAll<HTMLElement>("[data-bow-perch]");
+      if (nodes.length === 0) return;
 
-    let resizeTimer = 0;
-    const onResize = () => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(measureAnchors, 120);
-    };
-    window.addEventListener("resize", onResize, { passive: true });
-    window.addEventListener("load", measureAnchors, { once: true });
+      const candidates: ActivePerch[] = [];
+      const fallback: ActivePerch[] = [];
 
-    const computeTarget = (sy: number, vh: number): Pt | null => {
-      if (cachedAnchors.length === 0) return null;
-      const focusY = vh * 0.42;
-      const scrollFocus = sy + focusY;
+      nodes.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 20 || r.height < 14) return;
+        const fullyVisible =
+          r.top >= 26 && r.top <= vh - 86 && r.right >= 36 && r.left <= vw - 36;
+        if (!fullyVisible) return;
 
-      const toViewport = (a: CachedAnchor): Pt => ({
-        x: a.docX,
-        y: a.docY - sy,
-        rot: a.rot,
-        scale: a.scale,
-        dark: a.dark,
+        const sideAttr = el.getAttribute("data-bow-side");
+        const useLeft =
+          sideAttr === "left"
+            ? r.left > 24
+            : sideAttr === "right"
+            ? r.right > vw - 24
+            : r.left < 28
+            ? false
+            : r.right > vw - 28
+            ? true
+            : Math.random() < 0.45;
+
+        const tiltBase = useLeft ? -14 : 14;
+        const customTilt = el.getAttribute("data-bow-tilt");
+        const tilt =
+          customTilt !== null
+            ? Number(customTilt)
+            : tiltBase + (Math.random() * 8 - 4);
+
+        const scale = Number(el.getAttribute("data-bow-scale") || "0.94");
+        const darkAttr = el.getAttribute("data-bow-dark");
+        const dark =
+          darkAttr === "true"
+            ? true
+            : darkAttr === "false"
+            ? false
+            : r.top + sy < vh * 0.9;
+
+        const coords = getElementPerchCoords(el, useLeft, vw, sy, sx);
+        const item: ActivePerch = {
+          el,
+          useLeft,
+          tilt,
+          scale,
+          dark,
+          docX: coords.docX,
+          docY: coords.docY,
+        };
+
+        if (el === excludeEl) {
+          fallback.push(item);
+        } else {
+          candidates.push(item);
+        }
       });
 
-      if (sy < 40 || scrollFocus <= cachedAnchors[0].docY) {
-        return toViewport(cachedAnchors[0]);
-      }
-      const last = cachedAnchors[cachedAnchors.length - 1];
-      if (scrollFocus >= last.docY) {
-        return toViewport(last);
-      }
+      const pool = candidates.length > 0 ? candidates : fallback;
+      if (pool.length === 0) return;
 
-      for (let i = 0; i < cachedAnchors.length - 1; i++) {
-        const a = cachedAnchors[i];
-        const b = cachedAnchors[i + 1];
-        if (scrollFocus >= a.docY && scrollFocus <= b.docY) {
-          const span = Math.max(1, b.docY - a.docY);
-          const rawT = (scrollFocus - a.docY) / span;
-          const t = rawT * rawT * (3 - 2 * rawT);
-          const dir = i % 2 === 0 ? 1 : -1;
-          const arcAmp = Math.min(68, Math.abs(b.docX - a.docX) * 0.24 + 24);
-          const arcX = Math.sin(rawT * Math.PI) * arcAmp * dir;
-          const arcY = -Math.sin(rawT * Math.PI) * 16;
-          const bankRot = (b.docX - a.docX) * 0.045 * Math.sin(rawT * Math.PI);
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      launchTo(chosen, performance.now());
+    };
 
-          return {
-            x: a.docX + (b.docX - a.docX) * t + arcX,
-            y: a.docY - sy + (b.docY - a.docY) * t + arcY,
-            rot: a.rot + (b.rot - a.rot) * t + Math.max(-22, Math.min(22, bankRot)),
-            scale: a.scale + (b.scale - a.scale) * t + Math.sin(rawT * Math.PI) * 0.1,
-            dark: alwaysDark || (t < 0.5 ? a.dark : b.dark),
-          };
+    const scheduleNextHop = () => {
+      window.clearTimeout(hopTimer);
+      if (paused) return;
+      const delay = 3400 + Math.random() * 2100;
+      hopTimer = window.setTimeout(() => {
+        if (!paused) {
+          pickRandomVisiblePerch(activePerch?.el);
+          scheduleNextHop();
         }
+      }, delay);
+    };
+
+    hopTriggerRef.current = () => {
+      pickRandomVisiblePerch(activePerch?.el);
+      scheduleNextHop();
+    };
+
+    // Start perched gracefully on a visible hero element right after layout settles
+    const startTimer = window.setTimeout(() => {
+      pickRandomVisiblePerch(null);
+      scheduleNextHop();
+    }, 320);
+
+    // When scrolling, pause random hop timer and flutter onto a visible card after scroll stops
+    const onScroll = () => {
+      window.clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = window.setTimeout(() => {
+        if (!paused) {
+          const stillOnScreen =
+            activePerch &&
+            activePerch.docY - window.scrollY >= 24 &&
+            activePerch.docY - window.scrollY <= window.innerHeight - 64;
+          if (!stillOnScreen) {
+            pickRandomVisiblePerch(activePerch?.el);
+          } else {
+            // Re-measure active perch position once scroll settles (zero layout cost during flight)
+            const r = activePerch!.el.getBoundingClientRect();
+            const coords = getElementPerchCoords(
+              activePerch!.el,
+              activePerch!.useLeft,
+              window.innerWidth,
+              window.scrollY,
+              window.scrollX
+            );
+            if (r.width > 0 && r.height > 0) {
+              activePerch!.docX = coords.docX;
+              activePerch!.docY = coords.docY;
+            }
+          }
+          scheduleNextHop();
+        }
+      }, 280);
+    };
+
+    const onResize = () => {
+      if (activePerch) {
+        const coords = getElementPerchCoords(
+          activePerch.el,
+          activePerch.useLeft,
+          window.innerWidth,
+          window.scrollY,
+          window.scrollX
+        );
+        activePerch.docX = coords.docX;
+        activePerch.docY = coords.docY;
       }
-      return toViewport(cachedAnchors[0]);
     };
 
     let rafId = 0;
     let lastTime = performance.now();
-    let paused = document.hidden;
 
     const tick = (now: number) => {
       if (paused) {
@@ -148,47 +286,62 @@ export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
         return;
       }
 
-      // Pace to <=60fps for smooth, cool mobile performance
       if (now - lastTime < 15.5) {
         rafId = window.requestAnimationFrame(tick);
         return;
       }
       lastTime = now;
 
-      const sy = window.scrollY;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const target = computeTarget(sy, vh);
       const s = stateRef.current;
+      if (s.initialized) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const sy = window.scrollY;
+        const sx = window.scrollX;
 
-      if (target) {
-        if (!s.initialized) {
-          s.curX = target.x;
-          s.curY = target.y;
-          s.curRot = target.rot;
-          s.curScale = target.scale;
-          s.curDark = target.dark;
-          s.trail.forEach((p) => {
-            p.x = target.x;
-            p.y = target.y;
-          });
-          s.initialized = true;
-        } else {
-          const dx = target.x - s.curX;
-          const dy = target.y - s.curY;
-          s.curX += dx * 0.16;
-          s.curY += dy * 0.16;
-          s.curRot += (target.rot - s.curRot) * 0.14;
-          s.curScale += (target.scale - s.curScale) * 0.14;
-          s.curDark = target.dark;
+        if (activePerch && !s.inFlight) {
+          // Stay glued seamlessly to the perched corner as the page scrolls (pure arithmetic, zero reflow)
+          s.targetX = activePerch.docX - sx;
+          s.targetY = activePerch.docY - sy;
+          s.curX += (s.targetX - s.curX) * 0.25;
+          s.curY += (s.targetY - s.curY) * 0.25;
+          s.curRot += (s.targetRot - s.curRot) * 0.14;
+          s.curScale += (s.targetScale - s.curScale) * 0.14;
+        } else if (s.inFlight) {
+          // Update destination smoothly if user scrolled mid-flight
+          if (activePerch) {
+            s.targetX = activePerch.docX - sx;
+            s.targetY = Math.max(24, Math.min(vh - 28, activePerch.docY - sy));
+          }
+          const rawT = Math.min(1, (now - s.flightStart) / s.flightDur);
+          // Smoothstep ease-in-out for natural takeoff & delicate landing
+          const t = rawT * rawT * (3 - 2 * rawT);
+          const arcEnv = Math.sin(rawT * Math.PI);
+          const wobbleX = Math.sin(now * 0.009) * 6 * arcEnv;
+          const wobbleY = Math.cos(now * 0.011) * 5 * arcEnv;
+          const curveX = arcEnv * s.arcAmp * s.arcDir;
+          const curveY = -arcEnv * Math.min(34, s.arcAmp * 0.55);
 
-          const speed = Math.hypot(dx, dy);
-          s.flapSpeed += (Math.min(1, speed / 18) - s.flapSpeed) * 0.18;
+          s.curX = s.startX + (s.targetX - s.startX) * t + curveX + wobbleX;
+          s.curY = s.startY + (s.targetY - s.startY) * t + curveY + wobbleY;
+
+          const bank = (s.targetX - s.startX) * 0.045 * arcEnv;
+          const desiredRot = s.targetRot * t + Math.max(-26, Math.min(26, bank));
+          s.curRot += (desiredRot - s.curRot) * 0.22;
+          s.curScale = s.targetScale + arcEnv * 0.14;
+
+          if (rawT >= 1) {
+            s.inFlight = false;
+            s.curX = s.targetX;
+            s.curY = s.targetY;
+            s.curRot = s.targetRot;
+            s.curScale = s.targetScale;
+          }
         }
 
         const bow = bowRef.current;
         if (bow) {
-          const idleBob = Math.sin(now * 0.0028) * 3.2;
+          const idleBob = s.inFlight ? 0 : Math.sin(now * 0.0028) * 2.2;
           const sinceClick = now - s.lastClickTime;
           const spin =
             sinceClick < 650
@@ -196,22 +349,21 @@ export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
               : 0;
           const popScale =
             sinceClick < 450
-              ? 1 + Math.sin((sinceClick / 450) * Math.PI) * 0.28
+              ? 1 + Math.sin((sinceClick / 450) * Math.PI) * 0.26
               : 1;
 
           const isMobile = vw < 640;
-          const mobileFactor = isMobile ? 0.7 : 1;
-          const pad = isMobile ? 22 : 26;
-          const cx = Math.max(pad, Math.min(vw - pad, s.curX));
-          const cy = Math.max(pad, Math.min(vh - pad, s.curY + idleBob));
+          const mobileFactor = isMobile ? 0.72 : 1;
+          const cx = Math.max(20, Math.min(vw - 20, s.curX));
+          const cy = Math.max(18, Math.min(vh - 18, s.curY + idleBob));
 
-          bow.style.opacity = "1";
+          const offView = s.targetY < -40 || s.targetY > vh + 40;
+          bow.style.opacity = offView && !s.inFlight ? "0" : "1";
           bow.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(s.curRot + spin).toFixed(1)}deg) scale(${(s.curScale * mobileFactor * popScale).toFixed(3)})`;
 
-          const isFlying = s.flapSpeed > 0.12;
-          if (isFlying !== s.lastWasFlying) {
-            s.lastWasFlying = isFlying;
-            bow.setAttribute("data-flying", isFlying ? "true" : "false");
+          if (s.inFlight !== s.lastWasFlying) {
+            s.lastWasFlying = s.inFlight;
+            bow.setAttribute("data-flying", s.inFlight ? "true" : "false");
           }
           if (s.curDark !== s.lastWasDark) {
             s.lastWasDark = s.curDark;
@@ -219,24 +371,23 @@ export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
           }
         }
 
-        // Update trailing silk dots only while visible
+        // Update trailing silk sparkle wake while fluttering between elements
         s.trail[0].x += (s.curX - s.trail[0].x) * 0.34;
         s.trail[0].y += (s.curY - s.trail[0].y) * 0.34;
         for (let i = 1; i < TRAIL_COUNT; i++) {
           s.trail[i].x += (s.trail[i - 1].x - s.trail[i].x) * 0.3;
           s.trail[i].y += (s.trail[i - 1].y - s.trail[i].y) * 0.3;
         }
-        const activeTrail = s.flapSpeed > 0.04;
         for (let i = 0; i < TRAIL_COUNT; i++) {
           const dot = trailRefs.current[i];
           if (!dot) continue;
-          if (!activeTrail) {
+          if (!s.inFlight) {
             if (dot.style.opacity !== "0") dot.style.opacity = "0";
             continue;
           }
-          const alpha = s.flapSpeed * (0.68 - i * 0.14);
+          const alpha = 0.72 - i * 0.16;
           const sz = Math.max(0.38, 1 - i * 0.17);
-          dot.style.opacity = alpha > 0.02 ? alpha.toFixed(2) : "0";
+          dot.style.opacity = alpha.toFixed(2);
           dot.style.transform = `translate3d(${s.trail[i].x.toFixed(1)}px, ${s.trail[i].y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${sz.toFixed(2)})`;
           dot.style.backgroundColor =
             i % 2 === 0 ? "#ff4d7c" : s.curDark ? "#fff7fa" : "#1b0a12";
@@ -248,30 +399,41 @@ export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
 
     const onVisibility = () => {
       paused = document.hidden;
-      if (!paused && !rafId) {
-        lastTime = performance.now();
-        rafId = window.requestAnimationFrame(tick);
+      if (paused) {
+        window.clearTimeout(hopTimer);
+      } else {
+        scheduleNextHop();
+        if (!rafId) {
+          lastTime = performance.now();
+          rafId = window.requestAnimationFrame(tick);
+        }
       }
     };
 
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      hopTriggerRef.current = null;
       window.cancelAnimationFrame(rafId);
-      settleTimers.forEach((t) => window.clearTimeout(t));
-      window.clearTimeout(resizeTimer);
+      window.clearTimeout(startTimer);
+      window.clearTimeout(hopTimer);
+      window.clearTimeout(scrollSettleTimer);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("load", measureAnchors);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [stops, alwaysDark]);
+  }, []);
 
   const handleTap = () => {
     stateRef.current.lastClickTime = performance.now();
     setBurstKey((k) => k + 1);
     setShowBurst(true);
     window.setTimeout(() => setShowBurst(false), 750);
+    // Startle the bow so it flutters right away onto another random visible element!
+    window.setTimeout(() => hopTriggerRef.current?.(), 160);
   };
 
   return (
@@ -279,7 +441,7 @@ export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     >
-      {/* Fading silk sparkle wake */}
+      {/* Fading silk sparkle wake during flights */}
       {Array.from({ length: TRAIL_COUNT }).map((_, i) => (
         <span
           key={i}
@@ -291,13 +453,13 @@ export function StoryBow({ stops, alwaysDark = false }: StoryBowProps) {
         />
       ))}
 
-      {/* The Living Traveling PookieM Bow */}
+      {/* The Living Randomly-Perching PookieM Bow */}
       <button
         ref={bowRef}
         type="button"
         tabIndex={-1}
         onClick={handleTap}
-        aria-label="Playful PookieM bow"
+        aria-label="Playful PookieM bow — tap to make it fly"
         className="story-bow pointer-events-auto fixed left-0 top-0 flex h-12 w-14 cursor-pointer items-center justify-center bg-transparent opacity-0 transition-[filter] duration-300 focus:outline-none"
         style={{ willChange: "transform, opacity" }}
       >
