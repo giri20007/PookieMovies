@@ -18,12 +18,16 @@ export function middleware(req: NextRequest) {
 
   const { pathname } = req.nextUrl;
 
-  // Always allow APIs, static assets, player WASM, PWA metadata, and /get-app itself
+  // Always allow APIs, static assets, player WASM, PWA metadata, /get-app, and footer info pages
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/movi/") ||
     pathname === "/get-app" ||
+    pathname === "/dmca" ||
+    pathname === "/support" ||
+    pathname === "/privacy" ||
+    pathname === "/terms" ||
     pathname === "/manifest.json" ||
     pathname === "/favicon.ico" ||
     pathname.endsWith(".png") ||

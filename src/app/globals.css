@@ -19,6 +19,8 @@ html {
   scroll-padding-top: 5.5rem;
   scroll-padding-bottom: 8rem;
   background-color: #f5dae4;
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -31,8 +33,28 @@ body {
     radial-gradient(ellipse 80% 55% at 50% 94%, rgba(196, 126, 155, 0.18) 0%, transparent 65%);
   min-height: 100vh;
   overflow-x: hidden;
+  touch-action: pan-x pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+[data-selectable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+img,
+a,
+button {
+  -webkit-user-drag: none;
 }
 
 /* Tactile fine linen weave + flowing blush-silk organic waves (GPU-composited) */
@@ -1818,5 +1840,68 @@ html[data-winter-mode="dark"],
   .pkm-app-bf-l,
   .pkm-app-bf-r {
     animation: none !important;
+  }
+}
+
+/* Smooth edge-faded hero feature ticker (replaces dead vertical space on /get-app) */
+@keyframes pkmTickerScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.pkm-ticker-mask {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 11%,
+    #000 89%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 11%,
+    #000 89%,
+    transparent 100%
+  );
+}
+
+.pkm-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: pkmTickerScroll 32s linear infinite;
+  will-change: transform;
+}
+
+.pkm-ticker-mask:hover .pkm-ticker-track {
+  animation-play-state: paused;
+}
+
+/* Contact & flight shadow for autonomous NPC butterfly */
+.pkm-bf-shadow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 29;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(27, 10, 18, 0.42) 0%,
+    rgba(27, 10, 18, 0) 72%
+  );
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkm-ticker-track {
+    animation: none !important;
+  }
+  .pkm-bf-shadow {
+    display: none !important;
   }
 }

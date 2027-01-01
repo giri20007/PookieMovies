@@ -1212,25 +1212,54 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </a>
           </div>
 
-          {/* Subtle animated scroll cue */}
+          {/* Edge-faded live capability marquee (fills hero transition cleanly with zero dead gap) */}
           <div
             data-hero-fade
-            className="mt-8 flex justify-center"
-            aria-hidden="true"
+            aria-label="Key app highlights"
+            className="pkm-ticker-mask relative -mx-5 sm:mx-auto mt-7 max-w-4xl overflow-hidden py-2"
           >
-            <a
-              href="#showcase"
-              className="flex flex-col items-center gap-1.5 text-[#fff9fc]/75 transition hover:text-[#fff9fc]"
-            >
-              <span className="flex h-8 w-5 justify-center rounded-full border border-[#fff9fc]/60 pt-1.5">
-                <span className="pkm-scroll-dot h-1.5 w-1 rounded-full bg-[#fff9fc]" />
-              </span>
-            </a>
+            <div className="pkm-ticker-track items-center gap-3">
+              {[
+                "Watch Together · P2P Sync",
+                "4K HDR · Direct Play",
+                "movi.wasm Engine",
+                "4× Parallel Downloads",
+                "Built-In Voice Chat",
+                "Zero Ads · Open Source",
+                "Picture-in-Picture",
+                "HEVC · DV · SDR Tags",
+                "Android 5.1+ Ready",
+                "Watch Together · P2P Sync",
+                "4K HDR · Direct Play",
+                "movi.wasm Engine",
+                "4× Parallel Downloads",
+                "Built-In Voice Chat",
+                "Zero Ads · Open Source",
+                "Picture-in-Picture",
+                "HEVC · DV · SDR Tags",
+                "Android 5.1+ Ready",
+              ].map((label, idx) => (
+                <a
+                  key={`${label}-${idx}`}
+                  href="#showcase"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] transition hover:bg-white/20"
+                  style={{ color: "var(--wt-hero-text)" }}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{
+                      backgroundColor: idx % 2 === 0 ? "#ff4d7c" : "#fff9fc",
+                    }}
+                  />
+                  <span>{label}</span>
+                </a>
+              ))}
+            </div>
           </div>
         </div>
 
         {/* Staged Real-Product Studio Composition (3D entrance + mouse parallax + scroll scrub) */}
-        <div className="relative mx-auto mt-10 sm:mt-14 max-w-5xl pb-8 sm:pb-16">
+        <div className="relative mx-auto mt-5 sm:mt-6 max-w-5xl pb-8 sm:pb-16">
           {/* Refined floating velvet pills (no backdrop-blur for crisp 60fps over snow) */}
           <div
             data-hero-chip
