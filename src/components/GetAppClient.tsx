@@ -85,9 +85,45 @@ const PHONE_SCREENS: ScreenItem[] = [
     caption: "Ranked posters, real ratings, and smooth vertical browsing.",
     kind: "phone",
   },
+  {
+    src: "/showcase/mobile-detail.png",
+    title: "Detail & Stream Quality",
+    caption: "4K UHD, HDR, codec tags, and direct Play or Download buttons.",
+    kind: "phone",
+  },
+  {
+    src: "/showcase/mobile-onboarding.png",
+    title: "Profile Setup",
+    caption: "Sign in to sync avatars, mascot companions, and genres.",
+    kind: "phone",
+  },
 ];
 
 const TABLET_SCREENS: ScreenItem[] = [
+  {
+    src: "/showcase/tablet-search.png",
+    title: "Explore Moods & Search",
+    caption: "Swipeable mood deck with instant catalog filtering.",
+    kind: "tablet",
+  },
+  {
+    src: "/showcase/tablet-library.png",
+    title: "Full Library Grid",
+    caption: "Clean All, Movies, and Series poster grid with honest ratings.",
+    kind: "tablet",
+  },
+  {
+    src: "/showcase/tablet-browse.png",
+    title: "New Movies & Series",
+    caption: "Fresh catalog rows fetched cleanly across pages with zero repeats.",
+    kind: "tablet",
+  },
+  {
+    src: "/showcase/tablet-downloads.png",
+    title: "Offline Downloads",
+    caption: "Track All, Active, and Saved downloads right inside the app.",
+    kind: "tablet",
+  },
   {
     src: "/showcase/tablet-home.png",
     title: "Landscape Home",
@@ -1635,10 +1671,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
           style={{ willChange: "transform" }}
         >
           {[
-            TABLET_SCREENS[2],
-            TABLET_SCREENS[3],
-            TABLET_SCREENS[0],
-            TABLET_SCREENS[1],
+            TABLET_SCREENS[4],
+            TABLET_SCREENS[5],
+            TABLET_SCREENS[6],
+            TABLET_SCREENS[7],
           ].map((shot) => (
             <button
               key={`bot-${shot.src}`}
@@ -1742,7 +1778,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
         <div ref={galleryGridRef}>
           {galleryMode === "phone" ? (
-            <div className="mx-auto grid max-w-3xl gap-8 sm:grid-cols-2">
+            <div className="mx-auto grid max-w-6xl gap-7 sm:grid-cols-2 lg:grid-cols-4">
               {activeScreens.map((shot) => (
                 <button
                   key={shot.src}
@@ -1789,7 +1825,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2">
-              {activeScreens.map((shot) => (
+              {activeScreens.slice(0, 4).map((shot) => (
                 <button
                   key={shot.src}
                   data-gallery-card
@@ -2262,7 +2298,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
       </section>
 
       <div data-footer-wrap className="px-5 pb-10">
-        <PookieMFooter tone={mode} holiday />
+        <PookieMFooter
+          tone={mode}
+          holiday
+          githubUrl="https://github.com/giri20007/PookieMovies"
+        />
       </div>
 
       {/* Screenshot Lightbox with Swipe & Prev/Next controls */}
