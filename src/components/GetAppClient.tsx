@@ -266,6 +266,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [activeAct, setActiveAct] = useState(0);
   const [activeStep, setActiveStep] = useState(0);
+  const [activeNav, setActiveNav] = useState<"showcase" | "gallery" | "install" | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
@@ -823,8 +824,59 @@ export function GetAppClient({ release }: GetAppClientProps) {
           }
         );
 
+        // 13. Active Nav Section Spy (minimal state updates, only on section change)
+        const navIds: Array<"showcase" | "gallery" | "install"> = [
+          "showcase",
+          "gallery",
+          "install",
+        ];
+        navIds.forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          ScrollTrigger.create({
+            trigger: el,
+            start: "top 45%",
+            end: "bottom 45%",
+            onToggle: (self) => {
+              if (self.isActive) setActiveNav(id);
+            },
+          });
+        });
+        if (heroSectionRef.current) {
+          ScrollTrigger.create({
+            trigger: heroSectionRef.current,
+            start: "top top",
+            end: "bottom 45%",
+            onToggle: (self) => {
+              if (self.isActive) setActiveNav(null);
+            },
+          });
+        }
+
+        // Refresh ScrollTrigger once images finish decoding so pin/scrub offsets stay exact
+        const refreshTimers: number[] = [];
+        const scheduleRefresh = () => {
+          const t = window.setTimeout(() => ScrollTrigger.refresh(), 80);
+          refreshTimers.push(t);
+        };
+        const imgs = Array.from(root.querySelectorAll("img"));
+        const onImgDone = () => scheduleRefresh();
+        imgs.forEach((img) => {
+          if (!img.complete) {
+            img.addEventListener("load", onImgDone, { once: true });
+            img.addEventListener("error", onImgDone, { once: true });
+          }
+        });
+        window.addEventListener("load", onImgDone, { once: true });
+
         return () => {
           cleanupMouse.forEach((fn) => fn());
+          refreshTimers.forEach((t) => window.clearTimeout(t));
+          imgs.forEach((img) => {
+            img.removeEventListener("load", onImgDone);
+            img.removeEventListener("error", onImgDone);
+          });
+          window.removeEventListener("load", onImgDone);
         };
       },
       root
@@ -934,19 +986,31 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
           <a
             href="#showcase"
-            className="hidden sm:inline-flex rounded-full px-3 py-1.5 text-[12px] font-medium text-[#f7dce6]/75 transition hover:bg-white/5 hover:text-white"
+            className={`hidden sm:inline-flex relative rounded-full px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
+              activeNav === "showcase"
+                ? "bg-white/15 text-white"
+                : "text-[#f7dce6]/75 hover:bg-white/5 hover:text-white"
+            }`}
           >
             Story
           </a>
           <a
             href="#gallery"
-            className="rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium text-[#f7dce6]/75 transition hover:bg-white/5 hover:text-white"
+            className={`relative rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
+              activeNav === "gallery"
+                ? "bg-white/15 text-white"
+                : "text-[#f7dce6]/75 hover:bg-white/5 hover:text-white"
+            }`}
           >
             Screens
           </a>
           <a
             href="#install"
-            className="rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium text-[#f7dce6]/75 transition hover:bg-white/5 hover:text-white"
+            className={`relative rounded-full px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-all duration-300 ${
+              activeNav === "install"
+                ? "bg-white/15 text-white"
+                : "text-[#f7dce6]/75 hover:bg-white/5 hover:text-white"
+            }`}
           >
             Install
           </a>
@@ -967,14 +1031,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
         ref={heroSectionRef}
         className="relative mx-auto max-w-6xl px-5 pt-14 sm:pt-20"
       >
-        {/* Subtle animated gradient wash (no spinning) */}
+        {/* Subtle animated gradient wash (lighter on small mobile) */}
         <div
           aria-hidden="true"
-          className="pkm-hero-wash pointer-events-none absolute -inset-x-16 -top-10 bottom-0 rounded-full"
+          className="pkm-hero-wash pointer-events-none hidden sm:block absolute -inset-x-16 -top-10 bottom-0 rounded-full"
         />
 
-        {/* Delicate ambient particles */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Delicate ambient particles (desktop/tablet only for mobile perf) */}
+        <div aria-hidden="true" className="pointer-events-none hidden sm:block absolute inset-0 overflow-hidden">
           {HERO_PARTICLES.map((p, idx) => (
             <span
               key={idx}
@@ -1734,19 +1798,28 @@ export function GetAppClient({ release }: GetAppClientProps) {
       >
         <div className="grid gap-14 lg:grid-cols-12 items-start">
           <div className="lg:col-span-7">
-            <div data-gsap-stagger>
-              <p
+            <div data-gsap-stagger className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p
+                  data-gsap-item
+                  className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]"
+                >
+                  Installation
+                </p>
+                <h2
+                  data-gsap-item
+                  className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]"
+                >
+                  Ready in under a minute.
+                </h2>
+              </div>
+              <span
                 data-gsap-item
-                className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/75 px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#1b0a12]/70"
               >
-                Installation
-              </p>
-              <h2
-                data-gsap-item
-                className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]"
-              >
-                Ready in under a minute.
-              </h2>
+                <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
+                Step {Math.min(3, activeStep + 1)} of 3
+              </span>
             </div>
 
             <div className="relative mt-10 pl-12">
@@ -1761,7 +1834,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                 />
               </div>
 
-              <ol data-gsap-stagger className="space-y-9">
+              <ol data-gsap-stagger className="space-y-6">
                 {[
                   {
                     num: "01",
@@ -1780,19 +1853,32 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   },
                 ].map((step, i) => {
                   const lit = activeStep >= i;
+                  const isCurrent = activeStep === i;
                   return (
                     <li
                       key={step.num}
                       data-gsap-item
-                      className="relative transition-opacity duration-300"
+                      onMouseEnter={() => setActiveStep(i)}
+                      onFocus={() => setActiveStep(i)}
+                      className={`group relative rounded-2xl border px-5 py-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isCurrent
+                          ? "border-[#ff4d7c]/30 bg-[#fffafc]/80 shadow-[0_14px_32px_-20px_rgba(255,77,124,0.35)] translate-x-1"
+                          : "border-transparent bg-transparent hover:border-[#1b0a12]/10 hover:bg-[#fffafc]/50 hover:translate-x-1"
+                      }`}
                     >
                       <span
-                        className={`absolute -left-12 top-0.5 flex h-9 w-9 items-center justify-center rounded-full border font-mono text-xs font-bold transition-all duration-500 ${
+                        className={`absolute -left-12 top-4 flex h-9 w-9 items-center justify-center rounded-full border font-mono text-xs font-bold transition-all duration-500 ${
                           lit
                             ? "border-[#ff4d7c] bg-[#ff4d7c] text-white scale-110 shadow-[0_8px_20px_-6px_rgba(255,77,124,0.7)]"
                             : "border-[#1b0a12]/18 bg-[#fffafc] text-[#1b0a12]/55"
                         }`}
                       >
+                        {isCurrent && (
+                          <span
+                            aria-hidden="true"
+                            className="pkm-live-ring pointer-events-none absolute inset-0 rounded-full border border-[#ff4d7c]"
+                          />
+                        )}
                         {activeStep > i ? (
                           <Check className="h-4 w-4" strokeWidth={2.8} />
                         ) : (

@@ -1,0 +1,139 @@
+name: Verify Get-App Responsive & Motion
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/verify-get-app.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright
+        run: |
+          pip install --quiet playwright
+          python -m playwright install chromium
+          python -m playwright install-deps chromium
+
+      - name: Run multi-viewport verification on /get-app
+        run: |
+          python - << 'EOF'
+          import os, time
+          from playwright.sync_api import sync_playwright
+
+          URL = "https://pookiemovies.vercel.app/get-app"
+          VIEWPORTS = [
+              ("small-mobile", 360, 740, True),
+              ("android-phone", 390, 844, True),
+              ("tablet", 768, 1024, True),
+              ("desktop", 1440, 900, False),
+              ("large-desktop", 1920, 1080, False),
+          ]
+          os.makedirs("verify_snaps", exist_ok=True)
+          failures = []
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              for name, w, h, mobile in VIEWPORTS:
+                  ctx = browser.new_context(viewport={"width": w, "height": h}, is_mobile=mobile, has_touch=mobile)
+                  page = ctx.new_page()
+                  console_errors = []
+                  page_errors = []
+                  page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+                  page.on("pageerror", lambda e: page_errors.append(str(e)))
+
+                  page.goto(URL, wait_until="domcontentloaded", timeout=45000)
+                  try:
+                      page.wait_for_load_state("networkidle", timeout=20000)
+                  except Exception:
+                      pass
+                  time.sleep(1.5)
+
+                  # Check overflow at top
+                  sw = page.evaluate("document.documentElement.scrollWidth")
+                  iw = page.evaluate("window.innerWidth")
+                  if sw > iw + 1:
+                      failures.append(f"{name} TOP overflow: scrollWidth={sw} > innerWidth={iw}")
+
+                  page.screenshot(path=f"verify_snaps/{name}-top.png", full_page=False)
+
+                  # Scroll through full page to trigger ScrollTrigger animations
+                  total_h = page.evaluate("document.documentElement.scrollHeight")
+                  for frac in [0.25, 0.5, 0.78, 1.0]:
+                      page.evaluate(f"window.scrollTo(0, {int(total_h * frac)})")
+                      time.sleep(0.55)
+
+                  sw2 = page.evaluate("document.documentElement.scrollWidth")
+                  if sw2 > iw + 1:
+                      failures.append(f"{name} SCROLLED overflow: scrollWidth={sw2} > innerWidth={iw}")
+
+                  # Test interactive Phone/Tablet device selector & FAQ & Lightbox on desktop
+                  if name == "desktop":
+                      page.locator("#gallery").scroll_into_view_if_needed()
+                      time.sleep(0.6)
+                      phone_tab = page.get_by_role("tab", name="Phone")
+                      phone_tab.click()
+                      time.sleep(0.7)
+                      if phone_tab.get_attribute("aria-selected") != "true":
+                          failures.append("Phone tab aria-selected did not switch to true")
+                      page.screenshot(path="verify_snaps/desktop-gallery-phone.png", full_page=False)
+
+                      tablet_tab = page.get_by_role("tab", name="Tablet")
+                      tablet_tab.click()
+                      time.sleep(0.7)
+                      page.locator("[data-gallery-card]").first.click()
+                      time.sleep(0.5)
+                      if page.get_by_role("dialog").count() == 0:
+                          failures.append("Lightbox did not open on screenshot click")
+                      page.keyboard.press("Escape")
+                      time.sleep(0.4)
+                      if page.get_by_role("dialog").count() > 0:
+                          failures.append("Lightbox did not close on Escape")
+
+                      # Verify Download APK links exist
+                      dl_count = page.locator("a[href*='PookieMovies.apk']").count()
+                      print(f"Download APK link count: {dl_count}")
+                      if dl_count < 3:
+                          failures.append(f"Expected >=3 APK download links, found {dl_count}")
+
+                  if name == "android-phone":
+                      page.locator("#install").scroll_into_view_if_needed()
+                      time.sleep(0.8)
+                      page.screenshot(path="verify_snaps/android-install.png", full_page=False)
+
+                  print(f"[{name} {w}x{h}] height={total_h} scrollW={sw}/{sw2} innerW={iw} consoleErrs={len(console_errors)} pageErrs={len(page_errors)}")
+                  if console_errors:
+                      print("  console errors:", console_errors[:5])
+                      failures.append(f"{name} console errors: {console_errors[:3]}")
+                  if page_errors:
+                      print("  page errors:", page_errors[:5])
+                      failures.append(f"{name} page errors: {page_errors[:3]}")
+                  ctx.close()
+              browser.close()
+
+          if failures:
+              print("FAILURES:")
+              for f in failures:
+                  print(" -", f)
+              raise SystemExit(1)
+          print("ALL VIEWPORT, CONSOLE, OVERFLOW, AND INTERACTION CHECKS PASSED!")
+          EOF
+
+      - name: Upload verification screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: get-app-verify-snaps
+          path: verify_snaps/
