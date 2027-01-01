@@ -16,6 +16,8 @@ data class MediaItem(
     val runtime: String = "",
     val genres: List<String> = emptyList(),
     val cast: List<String> = emptyList(),
+    val tmdbId: Int? = null,
+    val imdbId: String = "",
     val videos: List<EpisodeItem> = emptyList(),
 )
 
@@ -27,6 +29,21 @@ data class EpisodeItem(
     val episode: Int = 1,
     val thumbnail: String = "",
     val overview: String = "",
+)
+
+@Serializable
+data class CastMember(
+    val id: String,
+    val name: String,
+    val character: String = "",
+    val profileUrl: String = "",
+)
+
+@Serializable
+data class DetailExtras(
+    val logoUrl: String = "",
+    val backdrops: List<String> = emptyList(),
+    val cast: List<CastMember> = emptyList(),
 )
 
 @Serializable
@@ -54,6 +71,7 @@ data class HomeSections(
     val trending: List<MediaItem>,
     val newMovies: List<MediaItem>,
     val newSeries: List<MediaItem>,
+    val genrePool: List<MediaItem> = emptyList(),
 )
 
 @Serializable
@@ -106,5 +124,17 @@ object FormatParser {
         if (gb >= 1.0) return String.format("%.2f GB", gb)
         val mb = bytes / (1024.0 * 1024.0)
         return String.format("%.0f MB", mb)
+    }
+
+    fun formatMs(ms: Long): String {
+        val totalSec = (ms / 1000L).coerceAtLeast(0L)
+        val hrs = totalSec / 3600L
+        val mins = (totalSec % 3600L) / 60L
+        val secs = totalSec % 60L
+        return if (hrs > 0) {
+            String.format("%d:%02d:%02d", hrs, mins, secs)
+        } else {
+            String.format("%02d:%02d", mins, secs)
+        }
     }
 }

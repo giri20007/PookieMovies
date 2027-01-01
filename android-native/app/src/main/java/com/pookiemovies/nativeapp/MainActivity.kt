@@ -77,6 +77,7 @@ private fun PookieMoviesNativeApp(
 
     var activeTab by remember { mutableStateOf(AppTab.HOME) }
     var selectedMedia by remember { mutableStateOf<MediaItem?>(null) }
+    var selectedGenre by remember { mutableStateOf("") }
 
     var homeSections by remember { mutableStateOf<HomeSections?>(null) }
     var loadingHome by remember { mutableStateOf(true) }
@@ -121,7 +122,10 @@ private fun PookieMoviesNativeApp(
         ) {
             val detail = selectedMedia
             if (detail != null) {
-                DetailScreen(initialItem = detail)
+                DetailScreen(
+                    initialItem = detail,
+                    onBack = { selectedMedia = null },
+                )
             } else {
                 when (activeTab) {
                     AppTab.HOME -> HomeScreen(
@@ -130,11 +134,22 @@ private fun PookieMoviesNativeApp(
                         errorOffline = offlineHome,
                         onRetry = { loadHome() },
                         onOpenDownloads = { activeTab = AppTab.DOWNLOADS },
+                        onSelectGenre = { g ->
+                            selectedGenre = g
+                            activeTab = AppTab.SEARCH
+                        },
                         onOpenMedia = { selectedMedia = it },
                     )
-                    AppTab.SEARCH -> SearchScreen(onOpenMedia = { selectedMedia = it })
+                    AppTab.SEARCH -> SearchScreen(
+                        initialGenre = selectedGenre,
+                        onClearGenre = { selectedGenre = "" },
+                        onOpenMedia = { selectedMedia = it },
+                    )
                     AppTab.DOWNLOADS -> DownloadsScreen()
-                    AppTab.LIBRARY -> LibraryScreen(onOpenDownloads = { activeTab = AppTab.DOWNLOADS })
+                    AppTab.LIBRARY -> LibraryScreen(
+                        onOpenDownloads = { activeTab = AppTab.DOWNLOADS },
+                        onOpenMedia = { selectedMedia = it },
+                    )
                     AppTab.PROFILE -> ProfileScreen(isDark = isDark, onToggleTheme = onToggleTheme)
                 }
             }

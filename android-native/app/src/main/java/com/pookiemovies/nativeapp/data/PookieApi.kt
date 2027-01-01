@@ -12,7 +12,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -85,11 +84,15 @@ object PookieApi {
             )
         } ?: emptyList()
 
-        val fallbackPoster = if (Regex("^tt\\d+$").matches(id)) {
-            "https://images.metahub.space/poster/medium/$id/img"
+        val tmdbId = (obj["moviedb_id"] as? JsonPrimitive)?.intOrNull
+        val imdbRaw = obj.str("imdb_id").ifBlank {
+            if (Regex("^tt\\d+$").matches(id)) id else ""
+        }
+        val fallbackPoster = if (imdbRaw.isNotBlank()) {
+            "https://images.metahub.space/poster/medium/$imdbRaw/img"
         } else ""
-        val fallbackLogo = if (Regex("^tt\\d+$").matches(id)) {
-            "https://images.metahub.space/logo/medium/$id/img"
+        val fallbackLogo = if (imdbRaw.isNotBlank()) {
+            "https://images.metahub.space/logo/medium/$imdbRaw/img"
         } else ""
 
         return MediaItem(
@@ -105,6 +108,8 @@ object PookieApi {
             runtime = obj.str("runtime"),
             genres = genres,
             cast = cast,
+            tmdbId = tmdbId,
+            imdbId = imdbRaw,
             videos = videos,
         )
     }
@@ -113,11 +118,13 @@ object PookieApi {
         type: String = "movie",
         id: String = "latest_movies",
         search: String = "",
+        genre: String = "",
         skip: Int = 0,
         source: String = "",
     ): List<MediaItem> = withContext(Dispatchers.IO) {
         val qs = mutableMapOf("type" to type, "id" to id)
         if (search.isNotBlank()) qs["search"] = search
+        if (genre.isNotBlank()) qs["genre"] = genre
         if (skip > 0) qs["skip"] = skip.toString()
         if (source.isNotBlank()) qs["source"] = source
 
@@ -151,7 +158,7 @@ object PookieApi {
             return out
         }
 
-        val hero = combinedMovies.filter { it.backdropUrl.isNotBlank() }.take(5).also {
+        val hero = combinedMovies.filter { it.backdropUrl.isNotBlank() }.take(6).also {
             used.addAll(it.map { m -> m.id.lowercase() })
         }
 
@@ -186,11 +193,12 @@ object PookieApi {
         val newSeries = latestSeries.distinctBy { it.id.lowercase() }.take(14)
 
         HomeSections(
-            hero = hero.ifEmpty { combinedMovies.take(4) },
+            hero = hero.ifEmpty { combinedMovies.take(5) },
             top10 = top10.ifEmpty { combinedMovies.take(10) },
             trending = trending.ifEmpty { combinedMovies.drop(2).take(12) },
             newMovies = newMovies.ifEmpty { latestMovies.take(12) },
             newSeries = newSeries,
+            genrePool = (combinedMovies + latestSeries).distinctBy { it.id.lowercase() },
         )
     }
 
@@ -199,6 +207,40 @@ object PookieApi {
             ?: return@withContext null
         val meta = obj["meta"] as? JsonObject ?: return@withContext null
         parseMedia(meta, type)
+    }
+
+    suspend fun fetchDetailExtras(item: MediaItem): DetailExtras = withContext(Dispatchers.IO) {
+        val qs = mutableMapOf("action" to "detail-media", "type" to item.type)
+        if (item.tmdbId != null && item.tmdbId > 0) {
+            qs["tmdbId"] = item.tmdbId.toString()
+        }
+        val imdb = item.imdbId.ifBlank { if (Regex("^tt\\d{5,10}$").matches(item.id)) item.id else "" }
+        if (imdb.isNotBlank()) qs["imdbId"] = imdb
+        if (!qs.containsKey("tmdbId") && !qs.containsKey("imdbId")) {
+            return@withContext DetailExtras()
+        }
+
+        val obj = getJson("/api/tmdb", qs) ?: return@withContext DetailExtras()
+        val backdrops = (obj["backdrops"] as? JsonArray)
+            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { u -> u.startsWith("http") } }
+            ?: emptyList()
+        val cast = (obj["cast"] as? JsonArray)?.mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            val name = c.str("name")
+            if (name.isBlank()) return@mapNotNull null
+            CastMember(
+                id = (c["id"] as? JsonPrimitive)?.contentOrNull ?: name,
+                name = name,
+                character = c.str("character"),
+                profileUrl = c.str("profileUrl"),
+            )
+        } ?: emptyList()
+
+        DetailExtras(
+            logoUrl = obj.str("logoUrl"),
+            backdrops = backdrops,
+            cast = cast,
+        )
     }
 
     suspend fun fetchStreams(id: String, type: String): List<StreamOption> =

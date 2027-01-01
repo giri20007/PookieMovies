@@ -12,8 +12,8 @@ android {
         applicationId = "com.pookiemovies.nativeapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "2.0.0-alpha1"
+        versionCode = 2
+        versionName = "2.0.0-alpha2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

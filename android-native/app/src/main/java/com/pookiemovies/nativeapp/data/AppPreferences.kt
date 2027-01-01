@@ -19,6 +19,7 @@ private val Context.pookieStore by preferencesDataStore(name = "pookiemovies_nat
 object AppPreferences {
     private val THEME_KEY = stringPreferencesKey("theme_mode")
     private val DOWNLOADS_KEY = stringPreferencesKey("offline_downloads_v1")
+    private val WATCHLIST_KEY = stringPreferencesKey("watchlist_v1")
     private val json = Json { ignoreUnknownKeys = true }
 
     fun themeMode(context: Context): Flow<String> =
@@ -26,6 +27,23 @@ object AppPreferences {
 
     suspend fun setThemeMode(context: Context, mode: String) {
         context.pookieStore.edit { prefs -> prefs[THEME_KEY] = mode }
+    }
+
+    fun watchlist(context: Context): Flow<List<MediaItem>> =
+        context.pookieStore.data.map { prefs ->
+            val raw = prefs[WATCHLIST_KEY] ?: return@map emptyList()
+            runCatching { json.decodeFromString<List<MediaItem>>(raw) }
+                .getOrDefault(emptyList())
+        }
+
+    suspend fun toggleWatchlist(context: Context, item: MediaItem): Boolean {
+        val current = watchlist(context).first()
+        val exists = current.any { it.id == item.id }
+        val next = if (exists) current.filterNot { it.id == item.id } else listOf(item) + current
+        context.pookieStore.edit { prefs ->
+            prefs[WATCHLIST_KEY] = json.encodeToString(next)
+        }
+        return !exists
     }
 
     fun downloads(context: Context): Flow<List<OfflineDownloadEntry>> =

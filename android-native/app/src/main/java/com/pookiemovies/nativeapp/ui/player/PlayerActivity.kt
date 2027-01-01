@@ -4,6 +4,7 @@ import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,31 +13,52 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.ClosedCaption
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
-import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,14 +71,22 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.pookiemovies.nativeapp.data.FormatParser
+import com.pookiemovies.nativeapp.ui.theme.MonoFont
+import com.pookiemovies.nativeapp.ui.theme.SansFont
+import kotlinx.coroutines.delay
 
 /**
- * Hardware-accelerated native video player powered by AndroidX Media3 (ExoPlayer).
- * Handles both live HTTPS streams and offline local file:// / content:// videos,
- * external subtitles, playback speed controls, and native Picture-in-Picture.
+ * Custom PookieM fullscreen hardware-accelerated video player (AndroidX Media3 / ExoPlayer).
+ * Features:
+ * - Custom rose-accented Ink overlay (replaces stock ExoPlayer chrome)
+ * - Tap to show/hide, double-tap left/right to seek ±10s
+ * - Vertical drag left = brightness, right = volume with live HUD indicator
+ * - External .srt/.vtt subtitle toggle, speed cycle (1x–2x), native Android PiP
  */
 class PlayerActivity : ComponentActivity() {
 
@@ -93,6 +123,8 @@ class PlayerActivity : ComponentActivity() {
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "PookieMovies" }
         val subUrls = intent.getStringArrayListExtra(EXTRA_SUB_URLS) ?: arrayListOf()
         val subLangs = intent.getStringArrayListExtra(EXTRA_SUB_LANGS) ?: arrayListOf()
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
 
         val exo = ExoPlayer.Builder(this).build().apply {
             val subtitleConfigs = subUrls.mapIndexed { idx, sUrl ->
@@ -121,11 +153,51 @@ class PlayerActivity : ComponentActivity() {
         player = exo
 
         setContent {
+            var controlsVisible by remember { mutableStateOf(true) }
+            var isPlaying by remember { mutableStateOf(true) }
+            var isBuffering by remember { mutableStateOf(true) }
+            var positionMs by remember { mutableLongStateOf(0L) }
+            var durationMs by remember { mutableLongStateOf(0L) }
             var speed by remember { mutableFloatStateOf(1f) }
+            var subsEnabled by remember { mutableStateOf(subUrls.isNotEmpty()) }
+            var hudText by remember { mutableStateOf<String?>(null) }
+            var hudIsVolume by remember { mutableStateOf(false) }
 
-            DisposableEffect(Unit) {
+            DisposableEffect(exo) {
+                val listener = object : Player.Listener {
+                    override fun onIsPlayingChanged(playing: Boolean) {
+                        isPlaying = playing
+                    }
+                    override fun onPlaybackStateChanged(state: Int) {
+                        isBuffering = state == Player.STATE_BUFFERING
+                    }
+                }
+                exo.addListener(listener)
                 onDispose {
+                    exo.removeListener(listener)
                     exo.release()
+                }
+            }
+
+            LaunchedEffect(exo) {
+                while (true) {
+                    positionMs = exo.currentPosition.coerceAtLeast(0L)
+                    durationMs = exo.duration.coerceAtLeast(0L)
+                    delay(400)
+                }
+            }
+
+            LaunchedEffect(controlsVisible, isPlaying) {
+                if (controlsVisible && isPlaying) {
+                    delay(3600)
+                    controlsVisible = false
+                }
+            }
+
+            LaunchedEffect(hudText) {
+                if (hudText != null) {
+                    delay(900)
+                    hudText = null
                 }
             }
 
@@ -138,93 +210,281 @@ class PlayerActivity : ComponentActivity() {
                     factory = { ctx ->
                         PlayerView(ctx).apply {
                             this.player = exo
-                            useController = true
-                            setShowSubtitleButton(true)
-                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                            useController = false
                         }
-                    },
-                    update = { view ->
-                        view.useController = !inPipMode
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                if (!inPipMode) {
+                // Gesture layer: tap toggle, double-tap seek ±10s, vertical swipe brightness/volume
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { controlsVisible = !controlsVisible },
+                                onDoubleTap = { offset ->
+                                    val delta = if (offset.x < size.width / 2f) -10_000L else 10_000L
+                                    exo.seekTo((exo.currentPosition + delta).coerceAtLeast(0L))
+                                    hudIsVolume = false
+                                    hudText = if (delta < 0) "-10s" else "+10s"
+                                },
+                            )
+                        }
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures { change, dragAmount ->
+                                change.consume()
+                                val pctDelta = -dragAmount / size.height.coerceAtLeast(1)
+                                if (change.position.x < size.width / 2f) {
+                                    val lp = window.attributes
+                                    val cur = if (lp.screenBrightness < 0f) 0.5f else lp.screenBrightness
+                                    val next = (cur + pctDelta * 1.4f).coerceIn(0.05f, 1f)
+                                    lp.screenBrightness = next
+                                    window.attributes = lp
+                                    hudIsVolume = false
+                                    hudText = "${(next * 100).toInt()}%"
+                                } else {
+                                    val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                    val next = (cur + pctDelta * maxVol * 1.3f).toInt().coerceIn(0, maxVol)
+                                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                                    hudIsVolume = true
+                                    hudText = "${(next * 100 / maxVol)}%"
+                                }
+                            }
+                        },
+                )
+
+                if (isBuffering && !inPipMode) {
+                    CircularProgressIndicator(
+                        color = Color(0xFFFF4D7C),
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+
+                // Swipe / Seek HUD pill
+                if (hudText != null && !inPipMode) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .background(Color.Black.copy(alpha = 0.45f))
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .align(Alignment.Center)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xCC1B0A12))
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .clickable { finish() }
-                                .padding(8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color.White,
-                            )
-                        }
-
-                        Text(
-                            text = title,
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                        Icon(
+                            imageVector = if (hudIsVolume) Icons.Rounded.VolumeUp else Icons.Rounded.Brightness6,
+                            contentDescription = null,
+                            tint = Color(0xFFFF4D7C),
+                            modifier = Modifier.size(18.dp),
                         )
+                        Text(
+                            text = hudText.orEmpty(),
+                            fontFamily = MonoFont,
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
 
+                AnimatedVisibility(
+                    visible = controlsVisible && !inPipMode,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        // Top gradient + bar
                         Row(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .clickable {
-                                    speed = when (speed) {
-                                        1f -> 1.25f
-                                        1.25f -> 1.5f
-                                        1.5f -> 2f
-                                        else -> 1f
-                                    }
-                                    exo.playbackParameters = PlaybackParameters(speed)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xCC1B0A12), Color.Transparent),
+                                    )
+                                )
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Speed,
-                                contentDescription = "Speed",
-                                tint = Color(0xFFFF4D7C),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x44FFFFFF))
+                                    .clickable { finish() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Rounded.ArrowBack, "Back", tint = Color.White)
+                            }
                             Text(
-                                text = "${speed}x",
+                                text = title,
+                                fontFamily = SansFont,
                                 color = Color.White,
-                                fontSize = 12.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
-                        }
-
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            if (subUrls.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(if (subsEnabled) Color(0xFFFF4D7C) else Color(0x33FFFFFF))
+                                        .clickable {
+                                            subsEnabled = !subsEnabled
+                                            exo.trackSelectionParameters = exo.trackSelectionParameters
+                                                .buildUpon()
+                                                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subsEnabled)
+                                                .build()
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.ClosedCaption,
+                                        "Subtitles",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.14f))
-                                    .clickable { enterPipIfPossible() }
-                                    .padding(8.dp),
+                                    .background(Color(0x33FFFFFF))
+                                    .clickable {
+                                        speed = when (speed) {
+                                            1f -> 1.25f
+                                            1.25f -> 1.5f
+                                            1.5f -> 2f
+                                            else -> 1f
+                                        }
+                                        exo.playbackParameters = PlaybackParameters(speed)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = "${speed}x",
+                                    fontFamily = MonoFont,
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0x33FFFFFF))
+                                        .clickable { enterPipIfPossible() },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.PictureInPictureAlt,
+                                        "Picture in Picture",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        // Center Play/Pause + ±10s controls
+                        Row(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(28.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x661B0A12))
+                                    .clickable {
+                                        exo.seekTo((exo.currentPosition - 10_000L).coerceAtLeast(0L))
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Rounded.Replay10, "Back 10s", tint = Color.White, modifier = Modifier.size(28.dp))
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFF4D7C))
+                                    .clickable {
+                                        if (exo.isPlaying) exo.pause() else exo.play()
+                                    },
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.PictureInPictureAlt,
-                                    contentDescription = "Picture in Picture",
+                                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = if (isPlaying) "Pause" else "Play",
                                     tint = Color.White,
+                                    modifier = Modifier.size(38.dp),
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x661B0A12))
+                                    .clickable {
+                                        val next = exo.currentPosition + 10_000L
+                                        exo.seekTo(if (durationMs > 0) next.coerceAtMost(durationMs) else next)
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Rounded.Forward10, "Forward 10s", tint = Color.White, modifier = Modifier.size(28.dp))
+                            }
+                        }
+
+                        // Bottom gradient + hot-pink seekbar
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color(0xD81B0A12)),
+                                    )
+                                )
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                        ) {
+                            Slider(
+                                value = if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f,
+                                onValueChange = { frac ->
+                                    if (durationMs > 0) exo.seekTo((frac * durationMs).toLong())
+                                },
+                                colors = SliderDefaults.colors(
+                                    thumbColor = Color(0xFFFF4D7C),
+                                    activeTrackColor = Color(0xFFFF4D7C),
+                                    inactiveTrackColor = Color(0x44FFFFFF),
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = FormatParser.formatMs(positionMs),
+                                    fontFamily = MonoFont,
+                                    color = Color(0xFFFFFAFC),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = FormatParser.formatMs(durationMs),
+                                    fontFamily = MonoFont,
+                                    color = Color(0xBBFFE4EF),
+                                    fontSize = 11.sp,
                                 )
                             }
                         }
@@ -255,9 +515,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (player?.isPlaying == true) {
-            enterPipIfPossible()
-        }
+        if (player?.isPlaying == true) enterPipIfPossible()
     }
 
     override fun onPictureInPictureModeChanged(
