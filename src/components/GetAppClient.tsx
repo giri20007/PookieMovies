@@ -2083,7 +2083,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
       </section>
 
-      <div data-footer-wrap className="px-1 pb-6">
+      <div data-footer-wrap>
         <PookieMFooter
           tone={mode}
           holiday
