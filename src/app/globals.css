@@ -1335,34 +1335,81 @@ movi-player::part(center-play) {
   will-change: transform;
 }
 
-/* Opening Hero extra live animations */
-@keyframes pkmHaloSpin {
-  0% { transform: translate(-50%, -50%) rotate(0deg); }
-  100% { transform: translate(-50%, -50%) rotate(360deg); }
+/* Refined ambient hero gradient & subtle particle drift (zero spinning) */
+@keyframes pkmGradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  50% {
+    background-position: 100% 50%;
+    transform: translate3d(2%, 2%, 0) scale(1.06);
+  }
 }
 
-.pkm-halo-spin {
-  animation: pkmHaloSpin 24s linear infinite;
+.pkm-hero-wash {
+  background: radial-gradient(
+      ellipse 56% 50% at 38% 42%,
+      rgba(255, 77, 124, 0.2),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 48% 46% at 68% 58%,
+      rgba(255, 250, 252, 0.65),
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse 42% 40% at 52% 62%,
+      rgba(196, 126, 155, 0.16),
+      transparent 70%
+    );
+  animation: pkmGradientShift 18s ease-in-out infinite;
   will-change: transform;
 }
 
+@keyframes pkmParticleDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: var(--p-op, 0.28);
+  }
+  50% {
+    transform: translate3d(var(--p-dx, 8px), var(--p-dy, -18px), 0);
+    opacity: calc(var(--p-op, 0.28) * 1.35);
+  }
+}
+
+.pkm-particle {
+  animation: pkmParticleDrift var(--p-dur, 10s) ease-in-out var(--p-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes pkmSyncDash {
+  0% { stroke-dashoffset: 36; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.pkm-sync-line {
+  stroke-dasharray: 6 6;
+  animation: pkmSyncDash 1.8s linear infinite;
+}
+
 @keyframes pkmChipFloatA {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
-  50% { transform: translate3d(0, -10px, 0) rotate(0.5deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.5deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(0deg); }
 }
 
 @keyframes pkmChipFloatB {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(2deg); }
-  50% { transform: translate3d(0, -12px, 0) rotate(-0.5deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(1.5deg); }
+  50% { transform: translate3d(0, -7px, 0) rotate(0deg); }
 }
 
 .pkm-chip-float-a {
-  animation: pkmChipFloatA 5.6s ease-in-out infinite;
+  animation: pkmChipFloatA 6.4s ease-in-out infinite;
   will-change: transform;
 }
 
 .pkm-chip-float-b {
-  animation: pkmChipFloatB 6.8s ease-in-out 0.6s infinite;
+  animation: pkmChipFloatB 7.2s ease-in-out 0.6s infinite;
   will-change: transform;
 }
 
@@ -1373,7 +1420,7 @@ movi-player::part(center-play) {
 
 .pkm-eq-bar {
   transform-origin: bottom center;
-  animation: pkmEqBar 1.15s ease-in-out infinite;
+  animation: pkmEqBar 1.25s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -1385,33 +1432,31 @@ movi-player::part(center-play) {
 }
 
 .pkm-scroll-dot {
-  animation: pkmScrollDrop 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: pkmScrollDrop 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @keyframes pkmWordPop {
   0% {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.82) rotate(-6deg);
-  }
-  70% {
-    opacity: 1;
-    transform: translate3d(0, -2px, 0) scale(1.04) rotate(1deg);
+    transform: translate3d(0, 14px, 0) scale(0.92);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .pkm-hero-word-letter {
   display: inline-block;
   opacity: 0;
-  animation: pkmWordPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: pkmWordPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pkm-halo-spin,
+  .pkm-hero-wash,
+  .pkm-particle,
+  .pkm-sync-line,
   .pkm-chip-float-a,
   .pkm-chip-float-b,
   .pkm-eq-bar,

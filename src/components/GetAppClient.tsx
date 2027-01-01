@@ -1,9 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Plus,
   Smartphone,
@@ -12,6 +16,8 @@ import {
 } from "lucide-react";
 import { PookieMFooter } from "./PookieMBrand";
 import { StoryBow } from "./StoryBow";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export interface ReleaseInfo {
   version: string;
@@ -42,6 +48,16 @@ const BOW_STOPS = [
   "cta",
 ];
 
+const HERO_PARTICLES = [
+  { left: "12%", top: "18%", size: 4, op: 0.3, dx: "10px", dy: "-16px", dur: "11s", delay: "0s", color: "#ff4d7c" },
+  { left: "24%", top: "54%", size: 3, op: 0.28, dx: "-8px", dy: "-22px", dur: "13s", delay: "1.2s", color: "#1b0a12" },
+  { left: "78%", top: "16%", size: 5, op: 0.26, dx: "-12px", dy: "-14px", dur: "12s", delay: "0.4s", color: "#ff4d7c" },
+  { left: "88%", top: "48%", size: 3.5, op: 0.32, dx: "9px", dy: "-20px", dur: "14s", delay: "2s", color: "#ff8fb0" },
+  { left: "58%", top: "12%", size: 3, op: 0.24, dx: "6px", dy: "-12px", dur: "10s", delay: "0.8s", color: "#fffafc" },
+  { left: "38%", top: "82%", size: 4, op: 0.25, dx: "-10px", dy: "-15px", dur: "12.5s", delay: "1.6s", color: "#ff4d7c" },
+  { left: "72%", top: "78%", size: 3.5, op: 0.28, dx: "8px", dy: "-18px", dur: "11.5s", delay: "2.4s", color: "#1b0a12" },
+];
+
 const STAGE_ACTS = [
   {
     id: "discover",
@@ -59,7 +75,7 @@ const STAGE_ACTS = [
     title: "Pick the exact release you want.",
     body: "Our movi.wasm engine checks codec compatibility automatically, reads HEVC, DV, HDR, DS4K, and SDR tags directly from filenames, and plays cleanly in Picture-in-Picture on Android.",
     meta: "Primary + fallback stream sources · Subtitles included",
-    glow: "rgba(217, 70, 239, 0.22)",
+    glow: "rgba(217, 70, 239, 0.2)",
   },
   {
     id: "together",
@@ -133,11 +149,11 @@ const FAQS = [
   },
 ];
 
-/** Pointer-reactive 3D tilt wrapper with subtle specular sheen. */
+/** Pointer-reactive 3D tilt wrapper with soft specular cursor sheen (desktop pointers). */
 function TiltFrame({
   children,
   className = "",
-  maxTilt = 5,
+  maxTilt = 4.5,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -155,10 +171,10 @@ function TiltFrame({
       const py = (e.clientY - rect.top) / rect.height;
       const rx = (0.5 - py) * maxTilt * 2;
       const ry = (px - 0.5) * maxTilt * 2;
-      el.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0,-3px,0)`;
+      el.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0,-2px,0)`;
       if (sheenRef.current) {
         sheenRef.current.style.opacity = "1";
-        sheenRef.current.style.background = `radial-gradient(circle 280px at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(255,255,255,0.22), transparent 65%)`;
+        sheenRef.current.style.background = `radial-gradient(circle 280px at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(255,255,255,0.2), transparent 65%)`;
       }
     },
     [maxTilt]
@@ -191,7 +207,7 @@ function TiltFrame({
   );
 }
 
-/** Magnetic pull effect on primary CTA buttons. */
+/** Smooth magnetic pull on primary CTA buttons (desktop) + tactile press feedback. */
 function MagneticLink({
   href,
   className,
@@ -204,16 +220,30 @@ function MagneticLink({
   const ref = useRef<HTMLAnchorElement>(null);
 
   const onMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (window.matchMedia("(pointer: coarse)").matches) return;
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
-    const dy = (e.clientY - (r.top + r.height / 2)) * 0.24;
-    el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+    const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+    gsap.to(el, {
+      x: dx,
+      y: dy,
+      duration: 0.32,
+      ease: "power3.out",
+      overwrite: "auto",
+    });
   };
 
   const onLeave = () => {
-    if (ref.current) ref.current.style.transform = "translate3d(0,0,0)";
+    if (!ref.current) return;
+    gsap.to(ref.current, {
+      x: 0,
+      y: 0,
+      duration: 0.55,
+      ease: "elastic.out(1, 0.55)",
+      overwrite: "auto",
+    });
   };
 
   return (
@@ -222,12 +252,8 @@ function MagneticLink({
       href={href}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
-      className={className}
-      style={{
-        transition:
-          "transform 0.35s cubic-bezier(0.22,1,0.36,1), background-color 0.2s ease, box-shadow 0.25s ease",
-        willChange: "transform",
-      }}
+      className={`active:scale-[0.97] ${className}`}
+      style={{ willChange: "transform" }}
     >
       {children}
     </a>
@@ -237,190 +263,602 @@ function MagneticLink({
 export function GetAppClient({ release }: GetAppClientProps) {
   const [galleryMode, setGalleryMode] = useState<"phone" | "tablet">("tablet");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [lightbox, setLightbox] = useState<ScreenItem | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [activeAct, setActiveAct] = useState(0);
   const [activeStep, setActiveStep] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const heroSectionRef = useRef<HTMLElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const watermarkRef = useRef<HTMLDivElement>(null);
-  const tabletHeroRef = useRef<HTMLDivElement>(null);
-  const phoneHeroRef = useRef<HTMLDivElement>(null);
-  const heroCopyRef = useRef<HTMLDivElement>(null);
+  const heroTabletWrapRef = useRef<HTMLDivElement>(null);
+  const heroPhoneWrapRef = useRef<HTMLDivElement>(null);
+  const mouseTabletRef = useRef<HTMLDivElement>(null);
+  const mousePhoneRef = useRef<HTMLDivElement>(null);
+  const mouseWatermarkRef = useRef<HTMLDivElement>(null);
   const stageRunwayRef = useRef<HTMLElement>(null);
   const stageProgressRef = useRef<HTMLDivElement>(null);
-  const stageGlowRef = useRef<HTMLDivElement>(null);
-  const stripSectionRef = useRef<HTMLElement>(null);
-  const stripTopRef = useRef<HTMLDivElement>(null);
-  const stripBotRef = useRef<HTMLDivElement>(null);
-  const installSectionRef = useRef<HTMLElement>(null);
+  const galleryGridRef = useRef<HTMLDivElement>(null);
   const installSpineRef = useRef<HTMLDivElement>(null);
   const ctaCardRef = useRef<HTMLDivElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
-  // Scroll-triggered reveals
+  const activeScreens =
+    galleryMode === "phone" ? PHONE_SCREENS : TABLET_SCREENS;
+  const activeLightbox =
+    lightboxIdx !== null ? activeScreens[lightboxIdx] || null : null;
+
+  const openLightbox = (shot: ScreenItem) => {
+    const targetList =
+      shot.kind === "phone" ? PHONE_SCREENS : TABLET_SCREENS;
+    if (shot.kind !== galleryMode) {
+      setGalleryMode(shot.kind);
+    }
+    const idx = targetList.findIndex((s) => s.src === shot.src);
+    setLightboxIdx(idx >= 0 ? idx : 0);
+  };
+
+  // Smooth GSAP device showcase transition whenever Phone / Tablet toggles
+  useEffect(() => {
+    const grid = galleryGridRef.current;
+    if (!grid) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const cards = grid.querySelectorAll("[data-gallery-card]");
+    gsap.fromTo(
+      cards,
+      {
+        opacity: 0,
+        y: 22,
+        scale: 0.96,
+        rotateX: 5,
+        transformPerspective: 1000,
+      },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        rotateX: 0,
+        duration: 0.58,
+        stagger: 0.08,
+        ease: "power3.out",
+        clearProps: "transform",
+      }
+    );
+  }, [galleryMode]);
+
+  // Master GSAP + ScrollTrigger Choreography (respects prefers-reduced-motion)
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const targets = root.querySelectorAll(
-      ".pkm-rv, .pkm-rv-scale, .pkm-rv-left, .pkm-rv-right, .pkm-line-draw"
-    );
 
-    if (typeof IntersectionObserver === "undefined") {
-      targets.forEach((el) => el.classList.add("is-visible"));
-      return;
-    }
+    const mm = gsap.matchMedia();
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        }
+    mm.add(
+      {
+        reduce: "(prefers-reduced-motion: reduce)",
+        motion: "(prefers-reduced-motion: no-preference)",
+        desktop: "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
+        mobileStage: "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
       },
-      { threshold: 0.14, rootMargin: "0px 0px -36px 0px" }
+      (context) => {
+        const { reduce, desktop, mobileStage } = context.conditions || {};
+        if (reduce) {
+          gsap.set("[data-hero-word], [data-hero-fade], [data-hero-device]", {
+            opacity: 1,
+            y: 0,
+            x: 0,
+            scale: 1,
+            rotateX: 0,
+            rotateY: 0,
+          });
+          return;
+        }
+
+        // 1. Global Scroll Progress Hairline
+        if (progressBarRef.current) {
+          gsap.fromTo(
+            progressBarRef.current,
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: root,
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 0.15,
+              },
+            }
+          );
+        }
+
+        // 2. Hero Cinematic Entrance Timeline
+        const heroTl = gsap.timeline({
+          defaults: { ease: "power4.out" },
+        });
+
+        heroTl
+          .fromTo(
+            "[data-hero-word]",
+            { yPercent: 112, opacity: 0 },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.92,
+              stagger: 0.085,
+              clearProps: "willChange",
+            },
+            0.14
+          )
+          .fromTo(
+            "[data-hero-fade]",
+            { y: 20, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.72,
+              stagger: 0.08,
+              ease: "power3.out",
+            },
+            0.3
+          )
+          .fromTo(
+            heroTabletWrapRef.current,
+            {
+              y: 52,
+              opacity: 0,
+              scale: 0.95,
+              rotateX: 9,
+              transformPerspective: 1400,
+            },
+            {
+              y: 0,
+              opacity: 1,
+              scale: 1,
+              rotateX: 0,
+              duration: 1.05,
+              ease: "power3.out",
+            },
+            0.44
+          )
+          .fromTo(
+            heroPhoneWrapRef.current,
+            {
+              y: 70,
+              x: -18,
+              opacity: 0,
+              scale: 0.93,
+              rotateY: 12,
+              rotateZ: -4,
+              transformPerspective: 1200,
+            },
+            {
+              y: 0,
+              x: 0,
+              opacity: 1,
+              scale: 1,
+              rotateY: 0,
+              rotateZ: -2,
+              duration: 1.0,
+              ease: "power3.out",
+            },
+            0.58
+          )
+          .fromTo(
+            "[data-hero-chip]",
+            { opacity: 0, y: 14, scale: 0.94 },
+            {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.65,
+              stagger: 0.1,
+              ease: "power3.out",
+            },
+            0.78
+          );
+
+        // 3. Hero Scrubbed 3D Depth Exit
+        if (heroSectionRef.current) {
+          gsap.to(heroTabletWrapRef.current, {
+            y: -44,
+            rotateX: 7,
+            scale: 0.955,
+            transformPerspective: 1400,
+            ease: "none",
+            scrollTrigger: {
+              trigger: heroSectionRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.55,
+            },
+          });
+
+          gsap.to(heroPhoneWrapRef.current, {
+            y: -108,
+            rotateZ: 0,
+            ease: "none",
+            scrollTrigger: {
+              trigger: heroSectionRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.55,
+            },
+          });
+
+          gsap.to("[data-hero-watermark]", {
+            x: -85,
+            y: 36,
+            ease: "none",
+            scrollTrigger: {
+              trigger: heroSectionRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.6,
+            },
+          });
+        }
+
+        // 4. Desktop Mouse-Follow Parallax (subtle & silky via quickTo)
+        const cleanupMouse: (() => void)[] = [];
+        if (desktop && heroSectionRef.current) {
+          const tX = mouseTabletRef.current
+            ? gsap.quickTo(mouseTabletRef.current, "x", { duration: 0.7, ease: "power3.out" })
+            : null;
+          const tY = mouseTabletRef.current
+            ? gsap.quickTo(mouseTabletRef.current, "y", { duration: 0.7, ease: "power3.out" })
+            : null;
+          const pX = mousePhoneRef.current
+            ? gsap.quickTo(mousePhoneRef.current, "x", { duration: 0.6, ease: "power3.out" })
+            : null;
+          const pY = mousePhoneRef.current
+            ? gsap.quickTo(mousePhoneRef.current, "y", { duration: 0.6, ease: "power3.out" })
+            : null;
+          const wX = mouseWatermarkRef.current
+            ? gsap.quickTo(mouseWatermarkRef.current, "x", { duration: 1.0, ease: "power2.out" })
+            : null;
+
+          const heroEl = heroSectionRef.current;
+          const onHeroMove = (e: MouseEvent) => {
+            const r = heroEl.getBoundingClientRect();
+            const nx = (e.clientX - r.left) / r.width - 0.5;
+            const ny = (e.clientY - r.top) / r.height - 0.5;
+            tX?.(nx * 14);
+            tY?.(ny * 10);
+            pX?.(nx * 26);
+            pY?.(ny * 16);
+            wX?.(-nx * 28);
+          };
+          const onHeroLeave = () => {
+            tX?.(0);
+            tY?.(0);
+            pX?.(0);
+            pY?.(0);
+            wX?.(0);
+          };
+          heroEl.addEventListener("mousemove", onHeroMove);
+          heroEl.addEventListener("mouseleave", onHeroLeave);
+          cleanupMouse.push(() => {
+            heroEl.removeEventListener("mousemove", onHeroMove);
+            heroEl.removeEventListener("mouseleave", onHeroLeave);
+          });
+        }
+
+        // 5. Generic Scroll Reveals & Hairline Draws
+        gsap.utils.toArray<HTMLElement>("[data-gsap-line]").forEach((line) => {
+          gsap.fromTo(
+            line,
+            { scaleX: 0, transformOrigin: "left center" },
+            {
+              scaleX: 1,
+              duration: 0.95,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: line,
+                start: "top 90%",
+                once: true,
+              },
+            }
+          );
+        });
+
+        gsap.utils.toArray<HTMLElement>("[data-gsap-stagger]").forEach((group) => {
+          const items = group.querySelectorAll("[data-gsap-item]");
+          gsap.fromTo(
+            items,
+            { opacity: 0, y: 24 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.72,
+              stagger: 0.09,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: group,
+                start: "top 85%",
+                once: true,
+              },
+            }
+          );
+        });
+
+        // 6. Desktop Pinned Scroll-Scrubbed Storytelling Stage (tight 225vh)
+        if (desktop && stageRunwayRef.current) {
+          let currentAct = 0;
+          ScrollTrigger.create({
+            trigger: stageRunwayRef.current,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.65,
+            onUpdate: (self) => {
+              const p = self.progress;
+              if (stageProgressRef.current) {
+                gsap.set(stageProgressRef.current, { scaleY: p });
+              }
+              const next = p < 0.34 ? 0 : p < 0.68 ? 1 : 2;
+              if (next !== currentAct) {
+                currentAct = next;
+                setActiveAct(next);
+              }
+            },
+          });
+
+          // Subtle scrubbed layered motion on the stage screenshots
+          gsap.fromTo(
+            "[data-stage-act-0-img]",
+            { x: 24, rotateY: -4, transformPerspective: 1200 },
+            {
+              x: -16,
+              rotateY: 2,
+              ease: "none",
+              scrollTrigger: {
+                trigger: stageRunwayRef.current,
+                start: "top top",
+                end: "36% top",
+                scrub: 0.6,
+              },
+            }
+          );
+
+          gsap.fromTo(
+            "[data-stage-act-1-img]",
+            { scale: 0.94, rotateY: 5, rotateX: 3, transformPerspective: 1200 },
+            {
+              scale: 1,
+              rotateY: -1,
+              rotateX: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: stageRunwayRef.current,
+                start: "28% top",
+                end: "66% top",
+                scrub: 0.6,
+              },
+            }
+          );
+
+          gsap.fromTo(
+            "[data-stage-phone]",
+            { x: -34, rotateZ: -4 },
+            {
+              x: 0,
+              rotateZ: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: stageRunwayRef.current,
+                start: "58% top",
+                end: "95% top",
+                scrub: 0.6,
+              },
+            }
+          );
+
+          gsap.fromTo(
+            "[data-stage-tablet]",
+            { x: 34, rotateZ: 2 },
+            {
+              x: 0,
+              rotateZ: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: stageRunwayRef.current,
+                start: "58% top",
+                end: "95% top",
+                scrub: 0.6,
+              },
+            }
+          );
+        }
+
+        // 7. Mobile / Tablet Chapter Reveals
+        if (mobileStage) {
+          gsap.utils.toArray<HTMLElement>("[data-mobile-chapter]").forEach((ch) => {
+            const img = ch.querySelector("[data-chapter-visual]");
+            gsap.fromTo(
+              ch,
+              { opacity: 0, y: 32 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                ease: "power3.out",
+                scrollTrigger: {
+                  trigger: ch,
+                  start: "top 86%",
+                  once: true,
+                },
+              }
+            );
+            if (img) {
+              gsap.fromTo(
+                img,
+                { scale: 0.94, rotateX: 6, transformPerspective: 1000 },
+                {
+                  scale: 1,
+                  rotateX: 0,
+                  duration: 0.9,
+                  ease: "power3.out",
+                  scrollTrigger: {
+                    trigger: img,
+                    start: "top 88%",
+                    once: true,
+                  },
+                }
+              );
+            }
+          });
+        }
+
+        // 8. Scrubbed Counter-Scrolling Filmstrip
+        gsap.fromTo(
+          "[data-strip-top]",
+          { x: -72 },
+          {
+            x: 72,
+            ease: "none",
+            scrollTrigger: {
+              trigger: "[data-strip-wrap]",
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.7,
+            },
+          }
+        );
+
+        gsap.fromTo(
+          "[data-strip-bot]",
+          { x: 72 },
+          {
+            x: -72,
+            ease: "none",
+            scrollTrigger: {
+              trigger: "[data-strip-wrap]",
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.7,
+            },
+          }
+        );
+
+        // 9. Install Vertical Spine Scrub + Step Illumination
+        if (installSpineRef.current) {
+          let last = 0;
+          gsap.fromTo(
+            installSpineRef.current,
+            { scaleY: 0, transformOrigin: "top center" },
+            {
+              scaleY: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: "#install",
+                start: "top 72%",
+                end: "bottom 72%",
+                scrub: 0.35,
+                onUpdate: (self) => {
+                  const p = self.progress;
+                  const next = p < 0.28 ? 0 : p < 0.62 ? 1 : 2;
+                  if (next !== last) {
+                    last = next;
+                    setActiveStep(next);
+                  }
+                },
+              },
+            }
+          );
+        }
+
+        // 10. Release Ledger Depth Entrance
+        gsap.fromTo(
+          "[data-release-card]",
+          { opacity: 0, y: 34, scale: 0.96, rotateX: 4, transformPerspective: 1100 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            rotateX: 0,
+            duration: 0.85,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: "[data-release-card]",
+              start: "top 86%",
+              once: true,
+            },
+          }
+        );
+
+        // 11. Closing CTA Curtain Reveal
+        if (ctaCardRef.current) {
+          gsap.fromTo(
+            ctaCardRef.current,
+            { opacity: 0.55, y: 42, scale: 0.94 },
+            {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ctaCardRef.current,
+                start: "top 95%",
+                end: "top 45%",
+                scrub: 0.5,
+              },
+            }
+          );
+        }
+
+        // 12. Subtle Footer Entrance
+        gsap.fromTo(
+          "[data-footer-wrap]",
+          { opacity: 0, y: 20 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: "[data-footer-wrap]",
+              start: "top 95%",
+              once: true,
+            },
+          }
+        );
+
+        return () => {
+          cleanupMouse.forEach((fn) => fn());
+        };
+      },
+      root
     );
 
-    targets.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    return () => mm.revert();
   }, []);
 
-  // Master 60/120fps scroll choreography engine
+  // Lightbox keyboard navigation + scroll lock
   useEffect(() => {
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-
-    let rafId = 0;
-    let lastAct = 0;
-    let lastStep = 0;
-
-    const update = () => {
-      rafId = 0;
-      const y = window.scrollY || 0;
-      const vh = window.innerHeight || 1;
-      const docHeight = document.documentElement.scrollHeight - vh;
-      const globalProg = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
-
-      // 1. Top reading progress bar
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${globalProg.toFixed(4)})`;
-      }
-
-      // 2. Hero parallax + 3D tilt back on scroll
-      const hp = Math.min(1, Math.max(0, y / Math.max(520, vh * 0.85)));
-      if (watermarkRef.current) {
-        watermarkRef.current.style.transform = `translate3d(${(-hp * 90).toFixed(1)}px, ${(hp * 40).toFixed(1)}px, 0)`;
-      }
-      if (heroCopyRef.current) {
-        heroCopyRef.current.style.transform = `translate3d(0, ${(-hp * 36).toFixed(1)}px, 0)`;
-        heroCopyRef.current.style.opacity = `${Math.max(0.25, 1 - hp * 0.72).toFixed(3)}`;
-      }
-      if (tabletHeroRef.current) {
-        const rotX = hp * 9;
-        const sc = 1 - hp * 0.06;
-        const ty = -hp * 46;
-        tabletHeroRef.current.style.transform = `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
-      }
-      if (phoneHeroRef.current) {
-        const ty = -hp * 124;
-        const rotZ = -3 + hp * 3;
-        phoneHeroRef.current.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotate(${rotZ.toFixed(2)}deg)`;
-      }
-
-      // 3. Sticky Cinema Stage scrubbed progress (0 → 1)
-      const runway = stageRunwayRef.current;
-      if (runway && window.innerWidth >= 1024) {
-        const r = runway.getBoundingClientRect();
-        const scrollable = Math.max(1, r.height - vh);
-        const sp = Math.min(1, Math.max(0, -r.top / scrollable));
-
-        if (stageProgressRef.current) {
-          stageProgressRef.current.style.transform = `scaleY(${sp.toFixed(4)})`;
-        }
-
-        const nextAct = sp < 0.34 ? 0 : sp < 0.68 ? 1 : 2;
-        if (nextAct !== lastAct) {
-          lastAct = nextAct;
-          setActiveAct(nextAct);
-          if (stageGlowRef.current) {
-            stageGlowRef.current.style.background = `radial-gradient(circle at 60% 48%, ${STAGE_ACTS[nextAct].glow}, transparent 68%)`;
-          }
-        }
-      }
-
-      // 4. Velocity-linked counter-scrolling screenshot filmstrip
-      const stripEl = stripSectionRef.current;
-      if (stripEl) {
-        const r = stripEl.getBoundingClientRect();
-        const p = Math.min(1.2, Math.max(-0.2, (vh - r.top) / (vh + r.height)));
-        const shift = (p - 0.5) * 140;
-        if (stripTopRef.current) {
-          stripTopRef.current.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
-        }
-        if (stripBotRef.current) {
-          stripBotRef.current.style.transform = `translate3d(${(-shift).toFixed(1)}px, 0, 0)`;
-        }
-      }
-
-      // 5. Install spine scroll draw (lights up steps 01 → 02 → 03)
-      const instEl = installSectionRef.current;
-      if (instEl) {
-        const r = instEl.getBoundingClientRect();
-        const ip = Math.min(1, Math.max(0, (vh * 0.72 - r.top) / Math.max(1, r.height * 0.78)));
-        if (installSpineRef.current) {
-          installSpineRef.current.style.transform = `scaleY(${ip.toFixed(4)})`;
-        }
-        const nextStep = ip < 0.28 ? 0 : ip < 0.62 ? 1 : 2;
-        if (nextStep !== lastStep) {
-          lastStep = nextStep;
-          setActiveStep(nextStep);
-        }
-      }
-
-      // 6. Final CTA curtain rise & scale
-      const ctaEl = ctaCardRef.current;
-      if (ctaEl) {
-        const r = ctaEl.getBoundingClientRect();
-        const cp = Math.min(1, Math.max(0, (vh - r.top) / Math.max(1, vh * 0.75)));
-        const eased = cp * cp * (3 - 2 * cp);
-        const sc = 0.93 + eased * 0.07;
-        const ty = (1 - eased) * 40;
-        ctaEl.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-        ctaEl.style.opacity = `${(0.5 + eased * 0.5).toFixed(3)}`;
-      }
-    };
-
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  // Lightbox keyboard & scroll lock
-  useEffect(() => {
-    if (!lightbox) return;
+    if (lightboxIdx === null) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "Escape") setLightboxIdx(null);
+      if (e.key === "ArrowRight") {
+        setLightboxIdx((i) =>
+          i === null ? null : (i + 1) % activeScreens.length
+        );
+      }
+      if (e.key === "ArrowLeft") {
+        setLightboxIdx((i) =>
+          i === null
+            ? null
+            : (i - 1 + activeScreens.length) % activeScreens.length
+        );
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [lightbox]);
+  }, [lightboxIdx, activeScreens.length]);
 
   const jumpToAct = (idx: number) => {
     const runway = stageRunwayRef.current;
@@ -435,16 +873,38 @@ export function GetAppClient({ release }: GetAppClientProps) {
     });
   };
 
-  const activeScreens =
-    galleryMode === "phone" ? PHONE_SCREENS : TABLET_SCREENS;
+  // Optional mobile swipe support for gallery toggle & lightbox
+  const onGalleryTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+  const onGalleryTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return;
+    const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(dx) > 56) {
+      setGalleryMode(dx < 0 ? "tablet" : "phone");
+    }
+  };
+  const onLightboxTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return;
+    const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(dx) > 48) {
+      setLightboxIdx((i) => {
+        if (i === null) return null;
+        return dx < 0
+          ? (i + 1) % activeScreens.length
+          : (i - 1 + activeScreens.length) % activeScreens.length;
+      });
+    }
+  };
 
   return (
-    // overflow-x-clip keeps position:sticky working flawlessly across browsers!
     <div ref={rootRef} className="min-h-screen w-full overflow-x-clip text-[#1b0a12]">
       {/* Living Scroll-Choreographed PookieM Bow (desktop & tablet) */}
       <StoryBow stops={BOW_STOPS} />
 
-      {/* Ultra-thin scroll progress hairline */}
+      {/* Ultra-thin Scroll Progress Hairline */}
       <div
         aria-hidden="true"
         className="fixed inset-x-0 top-0 z-50 h-[2.5px] pointer-events-none"
@@ -501,29 +961,59 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </nav>
       </header>
 
-      {/* MONUMENTAL SCROLL-SCRUBBED HERO */}
-      <section id="top" className="relative mx-auto max-w-6xl px-5 pt-14 sm:pt-20">
-        {/* Giant drifting background watermark */}
+      {/* HERO SECTION */}
+      <section
+        id="top"
+        ref={heroSectionRef}
+        className="relative mx-auto max-w-6xl px-5 pt-14 sm:pt-20"
+      >
+        {/* Subtle animated gradient wash (no spinning) */}
         <div
-          ref={watermarkRef}
           aria-hidden="true"
-          className="pointer-events-none select-none absolute -top-6 left-1/2 -translate-x-1/2 font-display text-[clamp(8rem,26vw,22rem)] leading-none tracking-tight text-[#1b0a12]/[0.035] whitespace-nowrap"
-          style={{ willChange: "transform" }}
-        >
-          POOKIEM
+          className="pkm-hero-wash pointer-events-none absolute -inset-x-16 -top-10 bottom-0 rounded-full"
+        />
+
+        {/* Delicate ambient particles */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {HERO_PARTICLES.map((p, idx) => (
+            <span
+              key={idx}
+              className="pkm-particle absolute rounded-full"
+              style={
+                {
+                  left: p.left,
+                  top: p.top,
+                  width: p.size,
+                  height: p.size,
+                  backgroundColor: p.color,
+                  opacity: p.op,
+                  "--p-op": String(p.op),
+                  "--p-dx": p.dx,
+                  "--p-dy": p.dy,
+                  "--p-dur": p.dur,
+                  "--p-delay": p.delay,
+                } as React.CSSProperties
+              }
+            />
+          ))}
         </div>
 
-        {/* Soft ambient spotlights */}
+        {/* Giant drifting background watermark */}
         <div
+          ref={mouseWatermarkRef}
           aria-hidden="true"
-          className="pkm-ambient-orb pointer-events-none absolute left-[8%] top-10 h-72 w-72 rounded-full bg-[#ff4d7c]/[0.15] blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pkm-ambient-orb-rev pointer-events-none absolute right-[6%] top-36 h-80 w-80 rounded-full bg-[#fffafc]/75 blur-3xl"
-        />
+          className="pointer-events-none select-none absolute -top-6 left-1/2 -translate-x-1/2"
+        >
+          <div
+            data-hero-watermark
+            className="font-display text-[clamp(8rem,26vw,22rem)] leading-none tracking-tight text-[#1b0a12]/[0.032] whitespace-nowrap"
+            style={{ willChange: "transform" }}
+          >
+            POOKIEM
+          </div>
+        </div>
 
-        <div ref={heroCopyRef} className="relative mx-auto max-w-3xl text-center" style={{ willChange: "transform, opacity" }}>
+        <div className="relative mx-auto max-w-3xl text-center">
           {/* Animated PookieM letter-spawn mark */}
           <div
             aria-label="PookieM"
@@ -542,8 +1032,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
           <div className="block">
             <p
-              className="pkm-enter inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/70 px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#1b0a12]/65 backdrop-blur"
-              style={{ animationDelay: "120ms" }}
+              data-hero-fade
+              className="inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/70 px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#1b0a12]/65 backdrop-blur"
             >
               <span className="relative flex h-2 w-2 items-center justify-center">
                 <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
@@ -557,32 +1047,42 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </p>
           </div>
 
+          {/* Word-by-word masked headline reveal */}
           <h1 className="relative mt-5 font-display uppercase leading-[0.95] tracking-[0.005em] text-[#1b0a12] text-[clamp(3.15rem,9vw,6rem)]">
             <span className="block overflow-hidden pb-1">
-              <span className="pkm-mask-line" style={{ animationDelay: "180ms" }}>
-                Watch together,
+              <span data-hero-word className="inline-block mr-[0.22em]">
+                Watch
+              </span>
+              <span data-hero-word className="inline-block">
+                together,
               </span>
             </span>
             <span className="block overflow-hidden pb-1">
-              <span className="pkm-mask-line relative" style={{ animationDelay: "280ms" }}>
-                right on{" "}
-                <span className="relative inline-block text-[#ff4d7c]">
-                  Android.
-                  {/* Traveling bow Stop #1 */}
-                  <span
-                    data-bow-stop="hero"
-                    data-bow-tilt="16"
-                    data-bow-scale="0.92"
-                    className="pointer-events-none absolute -right-7 -top-4 h-3 w-3"
-                  />
-                </span>
+              <span data-hero-word className="inline-block mr-[0.22em]">
+                right
+              </span>
+              <span data-hero-word className="inline-block mr-[0.22em]">
+                on
+              </span>
+              <span
+                data-hero-word
+                className="relative inline-block text-[#ff4d7c]"
+              >
+                Android.
+                {/* Traveling bow Stop #1 */}
+                <span
+                  data-bow-stop="hero"
+                  data-bow-tilt="16"
+                  data-bow-scale="0.92"
+                  className="pointer-events-none absolute -right-7 -top-4 h-3 w-3"
+                />
               </span>
             </span>
           </h1>
 
           <p
-            className="pkm-enter mx-auto mt-6 max-w-lg text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#1b0a12]/72"
-            style={{ animationDelay: "380ms" }}
+            data-hero-fade
+            className="mx-auto mt-6 max-w-lg text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#1b0a12]/72"
           >
             Pick a movie, share your room code, and press play at the same
             second. No popups, no subscriptions, just one {release.sizeLabel}{" "}
@@ -590,8 +1090,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </p>
 
           <div
-            className="pkm-enter mt-9 flex flex-wrap items-center justify-center gap-4"
-            style={{ animationDelay: "460ms" }}
+            data-hero-fade
+            className="mt-9 flex flex-wrap items-center justify-center gap-4"
           >
             <MagneticLink
               href={release.downloadUrl}
@@ -608,7 +1108,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               href={release.releaseUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-[#1b0a12]/16 bg-[#fffafc]/70 px-6 py-3.5 text-[14px] font-medium text-[#1b0a12]/85 backdrop-blur transition hover:border-[#1b0a12]/35 hover:bg-[#fffafc] hover:-translate-y-0.5"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#1b0a12]/16 bg-[#fffafc]/70 px-6 py-3.5 text-[14px] font-medium text-[#1b0a12]/85 backdrop-blur transition hover:border-[#1b0a12]/35 hover:bg-[#fffafc] hover:-translate-y-0.5 active:scale-[0.97]"
             >
               <span>Release notes</span>
               <ArrowUpRight className="h-4 w-4 opacity-65 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -617,8 +1117,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
 
           {/* Subtle animated scroll cue */}
           <div
-            className="pkm-enter mt-8 flex justify-center"
-            style={{ animationDelay: "620ms" }}
+            data-hero-fade
+            className="mt-8 flex justify-center"
             aria-hidden="true"
           >
             <a
@@ -632,23 +1132,13 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </div>
         </div>
 
-        {/* Staged Real-Product Studio Composition (scroll-scrubbed 3D depth + live floating pills) */}
+        {/* Staged Real-Product Studio Composition (3D entrance + mouse parallax + scroll scrub) */}
         <div className="relative mx-auto mt-10 sm:mt-14 max-w-5xl pb-8 sm:pb-16">
-          {/* Slowly spinning ambient rose conic spotlight behind the devices */}
+          {/* Refined floating glass ambient pills */}
           <div
+            data-hero-chip
             aria-hidden="true"
-            className="pkm-halo-spin pointer-events-none absolute left-1/2 top-1/2 h-[380px] w-[380px] sm:h-[620px] sm:w-[620px] rounded-full opacity-35 blur-3xl"
-            style={{
-              background:
-                "conic-gradient(from 0deg, rgba(255,77,124,0.45), rgba(255,250,252,0.15), rgba(217,70,239,0.28), rgba(255,77,124,0.45))",
-            }}
-          />
-
-          {/* Floating live mini pills (refined dark glass, matching app capsule) */}
-          <div
-            aria-hidden="true"
-            className="pkm-enter pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute -left-4 top-8 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
-            style={{ animationDelay: "740ms" }}
+            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute -left-4 top-8 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
           >
             <span className="relative flex h-2 w-2 items-center justify-center">
               <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
@@ -658,18 +1148,18 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </div>
 
           <div
+            data-hero-chip
             aria-hidden="true"
-            className="pkm-enter pkm-chip-float-b hidden md:flex items-center gap-2 absolute -right-3 top-20 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
-            style={{ animationDelay: "860ms" }}
+            className="pkm-chip-float-b hidden md:flex items-center gap-2 absolute -right-3 top-20 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
             <span className="font-mono tracking-wide">4K HDR · Zero ads</span>
           </div>
 
           <div
+            data-hero-chip
             aria-hidden="true"
-            className="pkm-enter pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute right-6 bottom-6 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
-            style={{ animationDelay: "960ms" }}
+            className="pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute right-6 bottom-6 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
           >
             <span className="flex h-3 items-end gap-[2.5px]">
               {[0, 0.2, 0.45, 0.15].map((delay, i) => (
@@ -682,48 +1172,21 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </span>
             <span className="font-mono tracking-wide">Playing smooth</span>
           </div>
-          <div
-            ref={tabletHeroRef}
-            className="pkm-device-enter relative mx-auto w-full sm:w-[92%] sm:ml-auto"
-            style={{ animationDelay: "460ms", willChange: "transform" }}
-          >
-            <TiltFrame maxTilt={3.5} className="rounded-[22px] sm:rounded-[30px]">
-              <div className="rounded-[22px] sm:rounded-[30px] border border-white/25 bg-[#16080f] p-2 sm:p-3 shadow-[0_38px_80px_-24px_rgba(27,10,18,0.45),0_12px_24px_-10px_rgba(27,10,18,0.22)]">
-                <div className="overflow-hidden rounded-[15px] sm:rounded-[20px] bg-[#1b0a12] ring-1 ring-white/10">
-                  <img
-                    src="/showcase/tablet-home.png"
-                    alt="PookieMovies featured hero screen in landscape"
-                    className="block w-full h-auto"
-                    fetchPriority="high"
-                  />
-                </div>
-              </div>
-            </TiltFrame>
-          </div>
 
-          <div
-            ref={phoneHeroRef}
-            className="pkm-device-enter relative mx-auto -mt-14 w-[56%] max-w-[238px] sm:absolute sm:bottom-0 sm:left-0 sm:mt-0 sm:w-[236px]"
-            style={{ animationDelay: "620ms", willChange: "transform" }}
-          >
-            <div className="pkm-gentle-float relative">
-              {/* Traveling bow Stop #2 (perches on the phone corner) */}
-              <span
-                data-bow-stop="phone"
-                data-bow-tilt="-14"
-                data-bow-scale="0.95"
-                className="pointer-events-none absolute -right-2 -top-2 z-20 h-3 w-3"
-              />
-              <TiltFrame maxTilt={6.5} className="rounded-[30px]">
-                <div className="rounded-[30px] border border-white/20 bg-[#14070d] p-2 shadow-[0_32px_68px_-16px_rgba(27,10,18,0.58),0_0_0_1px_rgba(27,10,18,0.3)]">
-                  <div
-                    aria-hidden="true"
-                    className="mx-auto mb-1.5 h-1 w-12 rounded-full bg-white/18"
-                  />
-                  <div className="overflow-hidden rounded-[22px] bg-[#1d0b13] ring-1 ring-white/10">
+          {/* Landscape Tablet Frame */}
+          <div ref={mouseTabletRef} style={{ willChange: "transform" }}>
+            <div
+              ref={heroTabletWrapRef}
+              data-hero-device
+              className="relative mx-auto w-full sm:w-[92%] sm:ml-auto"
+              style={{ willChange: "transform, opacity" }}
+            >
+              <TiltFrame maxTilt={3.2} className="rounded-[22px] sm:rounded-[30px]">
+                <div className="rounded-[22px] sm:rounded-[30px] border border-white/25 bg-[#16080f] p-2 sm:p-3 shadow-[0_38px_80px_-24px_rgba(27,10,18,0.45),0_12px_24px_-10px_rgba(27,10,18,0.22)]">
+                  <div className="overflow-hidden rounded-[15px] sm:rounded-[20px] bg-[#1b0a12] ring-1 ring-white/10">
                     <img
-                      src="/showcase/mobile-home.png"
-                      alt="PookieMovies Android phone home screen"
+                      src="/showcase/tablet-home.png"
+                      alt="PookieMovies featured hero screen in landscape"
                       className="block w-full h-auto"
                       fetchPriority="high"
                     />
@@ -732,23 +1195,61 @@ export function GetAppClient({ release }: GetAppClientProps) {
               </TiltFrame>
             </div>
           </div>
+
+          {/* Foreground Phone Frame */}
+          <div
+            ref={mousePhoneRef}
+            className="relative mx-auto -mt-14 w-[56%] max-w-[238px] sm:absolute sm:bottom-0 sm:left-0 sm:mt-0 sm:w-[236px]"
+            style={{ willChange: "transform" }}
+          >
+            <div ref={heroPhoneWrapRef} data-hero-device style={{ willChange: "transform, opacity" }}>
+              <div className="pkm-gentle-float relative">
+                {/* Traveling bow Stop #2 */}
+                <span
+                  data-bow-stop="phone"
+                  data-bow-tilt="-14"
+                  data-bow-scale="0.95"
+                  className="pointer-events-none absolute -right-2 -top-2 z-20 h-3 w-3"
+                />
+                <TiltFrame maxTilt={6} className="rounded-[30px]">
+                  <div className="rounded-[30px] border border-white/20 bg-[#14070d] p-2 shadow-[0_32px_68px_-16px_rgba(27,10,18,0.58),0_0_0_1px_rgba(27,10,18,0.3)]">
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mb-1.5 h-1 w-12 rounded-full bg-white/18"
+                    />
+                    <div className="overflow-hidden rounded-[22px] bg-[#1d0b13] ring-1 ring-white/10">
+                      <img
+                        src="/showcase/mobile-home.png"
+                        alt="PookieMovies Android phone home screen"
+                        className="block w-full h-auto"
+                        fetchPriority="high"
+                      />
+                    </div>
+                  </div>
+                </TiltFrame>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* QUIET SPEC STRIP */}
       <section className="mx-auto max-w-5xl px-5 py-10 sm:py-12">
-        <div className="pkm-line-draw h-px bg-[#1b0a12]/14" />
-        <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#1b0a12]/12">
+        <div data-gsap-line className="h-px bg-[#1b0a12]/14" />
+        <div
+          data-gsap-stagger
+          className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#1b0a12]/12"
+        >
           {[
             { label: "Playback Engine", value: "movi.wasm" },
             { label: "Downloads", value: "4× Parallel" },
             { label: "Watch Together", value: "P2P + Voice" },
             { label: "Package Size", value: release.sizeLabel },
-          ].map((stat, idx) => (
+          ].map((stat) => (
             <div
               key={stat.label}
-              className="pkm-rv px-4 py-6 text-center"
-              style={{ transitionDelay: `${idx * 80}ms` }}
+              data-gsap-item
+              className="px-4 py-6 text-center"
             >
               <div className="font-display text-2xl sm:text-3xl tracking-wide text-[#1b0a12]">
                 {stat.value}
@@ -759,41 +1260,38 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </div>
           ))}
         </div>
-        <div className="pkm-line-draw h-px bg-[#1b0a12]/14" />
+        <div data-gsap-line className="h-px bg-[#1b0a12]/14" />
       </section>
 
-      {/* PINNED STICKY SCROLL-SCRUBBED CINEMA STAGE (DESKTOP) */}
+      {/* PINNED SCROLL-DRIVEN STORYTELLING STAGE (Tight 225vh runway on desktop) */}
       <section
         id="showcase"
         ref={stageRunwayRef}
-        className="relative mx-auto mt-4 max-w-[1360px] px-3 sm:px-5 lg:h-[290vh]"
+        className="relative mx-auto mt-4 max-w-[1360px] px-3 sm:px-5 lg:h-[225vh]"
       >
         {/* Desktop Pinned Stage */}
         <div className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:items-center">
           <div className="relative w-full overflow-hidden rounded-[36px] bg-[#16080f] px-12 py-12 text-[#fffafc] shadow-[0_36px_90px_-28px_rgba(27,10,18,0.58)]">
-            {/* Dynamic ambient color shift driven by active Act */}
             <div
-              ref={stageGlowRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 transition-[background] duration-700 ease-out"
               style={{
-                background: `radial-gradient(circle at 60% 48%, ${STAGE_ACTS[0].glow}, transparent 68%)`,
+                background: `radial-gradient(circle at 60% 48%, ${STAGE_ACTS[activeAct].glow}, transparent 68%)`,
               }}
             />
 
-            {/* Traveling bow Stop #3 (glows inside dark cinema stage) */}
+            {/* Traveling bow Stop #3 */}
             <span
               data-bow-stop="stage"
               data-bow-dark="true"
               data-bow-tilt="10"
-              data-bow-scale="1.06"
+              data-bow-scale="1.05"
               className="pointer-events-none absolute right-12 top-12 h-3 w-3"
             />
 
             <div className="relative mx-auto grid max-w-6xl grid-cols-12 items-center gap-12">
               {/* Left Kinetic Chapter Rail + Morphing Copy */}
               <div className="col-span-5 flex gap-7">
-                {/* Vertical Scrubbed Progress Rail */}
                 <div className="flex flex-col items-center pt-1.5">
                   <div className="relative h-56 w-[2px] overflow-hidden rounded-full bg-white/14">
                     <div
@@ -810,7 +1308,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                         onClick={() => jumpToAct(i)}
                         className={`font-mono text-[10.5px] font-semibold tracking-wider transition ${
                           activeAct === i
-                            ? "text-[#ff8fb0]"
+                            ? "text-[#ff8fb0] scale-110"
                             : "text-white/30 hover:text-white/70"
                         }`}
                       >
@@ -820,7 +1318,6 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   </div>
                 </div>
 
-                {/* Morphing Act Text */}
                 <div className="relative h-[300px] flex-1">
                   {STAGE_ACTS.map((act, i) => {
                     const state =
@@ -853,16 +1350,17 @@ export function GetAppClient({ release }: GetAppClientProps) {
                 </div>
               </div>
 
-              {/* Right Morphing Live Device Screen */}
+              {/* Right Morphing Real Device Visuals */}
               <div className="col-span-7 relative h-[430px] flex items-center justify-center">
-                {/* Act 01 Screen */}
+                {/* Act 01: Discovery */}
                 <div
-                  data-state={
-                    activeAct === 0 ? "active" : "before"
-                  }
+                  data-state={activeAct === 0 ? "active" : "before"}
                   className="pkm-stage-slide absolute inset-0 flex items-center justify-center"
                 >
-                  <div className="w-full overflow-hidden rounded-2xl border border-white/15 bg-[#1d0b13] shadow-[0_32px_70px_-20px_rgba(0,0,0,0.85)]">
+                  <div
+                    data-stage-act-0-img
+                    className="w-full overflow-hidden rounded-2xl border border-white/15 bg-[#1d0b13] shadow-[0_32px_70px_-20px_rgba(0,0,0,0.85)]"
+                  >
                     <img
                       src="/showcase/tablet-rows.png"
                       alt="PookieMovies Top 10 and Trending rows"
@@ -871,7 +1369,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   </div>
                 </div>
 
-                {/* Act 02 Screen */}
+                {/* Act 02: Playback */}
                 <div
                   data-state={
                     activeAct === 1
@@ -882,7 +1380,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   }
                   className="pkm-stage-slide absolute inset-0 flex items-center justify-center"
                 >
-                  <div className="w-full overflow-hidden rounded-2xl border border-white/15 bg-[#1d0b13] shadow-[0_32px_70px_-20px_rgba(0,0,0,0.85)]">
+                  <div
+                    data-stage-act-1-img
+                    className="w-full overflow-hidden rounded-2xl border border-white/15 bg-[#1d0b13] shadow-[0_32px_70px_-20px_rgba(0,0,0,0.85)]"
+                  >
                     <img
                       src="/showcase/tablet-detail.png"
                       alt="PookieMovies title detail and quality selector"
@@ -891,12 +1392,15 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   </div>
                 </div>
 
-                {/* Act 03 Dual-Device Screen */}
+                {/* Act 03: Shared & Offline with subtle animated sync connector */}
                 <div
                   data-state={activeAct === 2 ? "active" : "after"}
                   className="pkm-stage-slide absolute inset-0 flex items-center justify-center gap-6"
                 >
-                  <div className="w-[38%] max-w-[205px] overflow-hidden rounded-[26px] border border-white/20 bg-[#0d0408] p-1.5 shadow-[0_30px_64px_-18px_rgba(0,0,0,0.9)]">
+                  <div
+                    data-stage-phone
+                    className="relative z-10 w-[37%] max-w-[205px] overflow-hidden rounded-[26px] border border-white/20 bg-[#0d0408] p-1.5 shadow-[0_30px_64px_-18px_rgba(0,0,0,0.9)]"
+                  >
                     <div className="overflow-hidden rounded-[20px]">
                       <img
                         src="/showcase/mobile-rows.png"
@@ -905,7 +1409,29 @@ export function GetAppClient({ release }: GetAppClientProps) {
                       />
                     </div>
                   </div>
-                  <div className="w-[58%] overflow-hidden rounded-2xl border border-white/15 bg-[#1d0b13] shadow-[0_32px_70px_-20px_rgba(0,0,0,0.85)]">
+
+                  {/* Subtle connecting P2P sync thread */}
+                  <svg
+                    viewBox="0 0 64 24"
+                    aria-hidden="true"
+                    className="hidden xl:block -mx-4 w-12 h-6 shrink-0 overflow-visible"
+                  >
+                    <path
+                      d="M0,12 C20,2 44,22 64,12"
+                      fill="none"
+                      stroke="#ff8fb0"
+                      strokeOpacity="0.65"
+                      strokeWidth="2"
+                      className="pkm-sync-line"
+                    />
+                    <circle cx="0" cy="12" r="3" fill="#ff4d7c" />
+                    <circle cx="64" cy="12" r="3" fill="#4ade80" />
+                  </svg>
+
+                  <div
+                    data-stage-tablet
+                    className="relative z-10 w-[57%] overflow-hidden rounded-2xl border border-white/15 bg-[#1d0b13] shadow-[0_32px_70px_-20px_rgba(0,0,0,0.85)]"
+                  >
                     <img
                       src="/showcase/tablet-onboarding.png"
                       alt="PookieMovies onboarding experience"
@@ -916,20 +1442,20 @@ export function GetAppClient({ release }: GetAppClientProps) {
               </div>
             </div>
 
-            {/* Subtle scroll cue */}
             <div className="relative mt-8 flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.2em] text-white/40">
               <span>Scroll to step through</span>
               <span>
-                Act {STAGE_ACTS[activeAct].num} / 03 — {STAGE_ACTS[activeAct].eyebrow}
+                Act {STAGE_ACTS[activeAct].num} / 03 —{" "}
+                {STAGE_ACTS[activeAct].eyebrow}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Mobile / Tablet Stacked Chapters (ultra-smooth native scrolling) */}
+        {/* Mobile / Tablet Stacked Chapters (GSAP ScrollTrigger reveals) */}
         <div className="lg:hidden overflow-hidden rounded-[28px] bg-[#16080f] px-6 py-14 text-[#fffafc] shadow-[0_28px_70px_-24px_rgba(27,10,18,0.5)] space-y-16">
           {STAGE_ACTS.map((act, i) => (
-            <div key={act.id} className="pkm-rv-scale space-y-5">
+            <div key={act.id} data-mobile-chapter className="space-y-5">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff8fb0]">
                   {act.num} · {act.eyebrow}
@@ -943,6 +1469,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               </div>
               {i === 0 && (
                 <img
+                  data-chapter-visual
                   src="/showcase/tablet-rows.png"
                   alt={act.title}
                   loading="lazy"
@@ -951,6 +1478,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               )}
               {i === 1 && (
                 <img
+                  data-chapter-visual
                   src="/showcase/tablet-detail.png"
                   alt={act.title}
                   loading="lazy"
@@ -958,18 +1486,27 @@ export function GetAppClient({ release }: GetAppClientProps) {
                 />
               )}
               {i === 2 && (
-                <div className="flex items-center gap-4">
+                <div data-chapter-visual className="flex items-center gap-3">
                   <img
                     src="/showcase/mobile-rows.png"
                     alt="PookieMovies Android feed"
                     loading="lazy"
                     className="w-[42%] rounded-[20px] border border-white/15"
                   />
+                  <svg viewBox="0 0 24 12" aria-hidden="true" className="w-5 h-3 shrink-0">
+                    <path
+                      d="M0,6 C8,1 16,11 24,6"
+                      fill="none"
+                      stroke="#ff8fb0"
+                      strokeWidth="1.8"
+                      className="pkm-sync-line"
+                    />
+                  </svg>
                   <img
                     src="/showcase/tablet-onboarding.png"
                     alt="PookieMovies onboarding"
                     loading="lazy"
-                    className="w-[56%] rounded-xl border border-white/12"
+                    className="w-[52%] rounded-xl border border-white/12"
                   />
                 </div>
               )}
@@ -978,14 +1515,14 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
       </section>
 
-      {/* KINETIC COUNTER-SCROLLING FILMSTRIP */}
+      {/* KINETIC COUNTER-SCROLLING FILMSTRIP (GSAP ScrollTrigger Scrub) */}
       <section
-        ref={stripSectionRef}
+        data-strip-wrap
         aria-label="In-app filmstrip"
-        className="relative py-16 sm:py-24 overflow-hidden"
+        className="relative py-16 sm:py-20 overflow-hidden"
       >
         <div
-          ref={stripTopRef}
+          data-strip-top
           className="flex gap-5 px-4 w-[140%] -ml-[12%]"
           style={{ willChange: "transform" }}
         >
@@ -998,7 +1535,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <button
               key={`top-${shot.src}`}
               type="button"
-              onClick={() => setLightbox(shot)}
+              onClick={() => openLightbox(shot)}
               className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/12 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
             >
               <img
@@ -1011,7 +1548,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
           ))}
         </div>
         <div
-          ref={stripBotRef}
+          data-strip-bot
           className="mt-5 flex gap-5 px-4 w-[140%] -ml-[6%]"
           style={{ willChange: "transform" }}
         >
@@ -1024,7 +1561,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <button
               key={`bot-${shot.src}`}
               type="button"
-              onClick={() => setLightbox(shot)}
+              onClick={() => openLightbox(shot)}
               className="w-[28%] min-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[#1b0a12]/12 bg-[#16080f] shadow-[0_18px_40px_-20px_rgba(27,10,18,0.35)] transition duration-500 hover:scale-[1.03]"
             >
               <img
@@ -1038,8 +1575,13 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
       </section>
 
-      {/* INTERACTIVE SCREENSHOT GALLERY */}
-      <section id="gallery" className="relative mx-auto max-w-6xl px-5 pt-6 sm:pt-10">
+      {/* INTERACTIVE DEVICE SHOWCASE (sliding pill + GSAP 3D transition + mobile swipe) */}
+      <section
+        id="gallery"
+        onTouchStart={onGalleryTouchStart}
+        onTouchEnd={onGalleryTouchEnd}
+        className="relative mx-auto max-w-6xl px-5 pt-6 sm:pt-10"
+      >
         {/* Traveling bow Stop #4 */}
         <span
           data-bow-stop="gallery"
@@ -1048,8 +1590,11 @@ export function GetAppClient({ release }: GetAppClientProps) {
           className="pointer-events-none absolute left-8 -top-6 h-3 w-3"
         />
 
-        <div className="pkm-rv flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10">
-          <div>
+        <div
+          data-gsap-stagger
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10"
+        >
+          <div data-gsap-item>
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]">
               Screenshots
             </p>
@@ -1058,13 +1603,31 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </h2>
           </div>
 
-          <div className="inline-flex w-fit items-center gap-1 rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/75 p-1 backdrop-blur shadow-sm">
+          {/* Animated sliding pill switcher */}
+          <div
+            data-gsap-item
+            role="tablist"
+            aria-label="Device screenshot view"
+            className="relative inline-grid w-fit grid-cols-2 items-center rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/80 p-1 backdrop-blur shadow-sm"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-[#1b0a12] shadow-md transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transform:
+                  galleryMode === "phone"
+                    ? "translateX(0%)"
+                    : "translateX(100%)",
+              }}
+            />
             <button
               type="button"
+              role="tab"
+              aria-selected={galleryMode === "phone"}
               onClick={() => setGalleryMode("phone")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-semibold transition-all duration-300 ${
+              className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${
                 galleryMode === "phone"
-                  ? "bg-[#1b0a12] text-[#fffafc] shadow-md"
+                  ? "text-[#fffafc]"
                   : "text-[#1b0a12]/65 hover:text-[#1b0a12]"
               }`}
             >
@@ -1073,10 +1636,12 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={galleryMode === "tablet"}
               onClick={() => setGalleryMode("tablet")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-semibold transition-all duration-300 ${
+              className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${
                 galleryMode === "tablet"
-                  ? "bg-[#1b0a12] text-[#fffafc] shadow-md"
+                  ? "text-[#fffafc]"
                   : "text-[#1b0a12]/65 hover:text-[#1b0a12]"
               }`}
             >
@@ -1086,16 +1651,16 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </div>
         </div>
 
-        <div key={galleryMode}>
+        <div ref={galleryGridRef}>
           {galleryMode === "phone" ? (
             <div className="mx-auto grid max-w-3xl gap-8 sm:grid-cols-2">
-              {activeScreens.map((shot, idx) => (
+              {activeScreens.map((shot) => (
                 <button
                   key={shot.src}
+                  data-gallery-card
                   type="button"
-                  onClick={() => setLightbox(shot)}
-                  className="pkm-tab-in group text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c] rounded-3xl"
-                  style={{ animationDelay: `${idx * 90}ms` }}
+                  onClick={() => openLightbox(shot)}
+                  className="group text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c] rounded-3xl"
                 >
                   <TiltFrame
                     maxTilt={5.5}
@@ -1107,7 +1672,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                           src={shot.src}
                           alt={shot.title}
                           loading="lazy"
-                          className="block w-full h-auto transition-transform duration-700 group-hover:scale-[1.03]"
+                          className="block w-full h-auto transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                         />
                       </div>
                     </div>
@@ -1125,13 +1690,13 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2">
-              {activeScreens.map((shot, idx) => (
+              {activeScreens.map((shot) => (
                 <button
                   key={shot.src}
+                  data-gallery-card
                   type="button"
-                  onClick={() => setLightbox(shot)}
-                  className="pkm-tab-in group overflow-hidden rounded-[22px] border border-[#1b0a12]/10 bg-[#fffafc]/85 text-left shadow-[0_18px_42px_-22px_rgba(27,10,18,0.28)] transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-22px_rgba(27,10,18,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c]"
-                  style={{ animationDelay: `${idx * 75}ms` }}
+                  onClick={() => openLightbox(shot)}
+                  className="group overflow-hidden rounded-[22px] border border-[#1b0a12]/10 bg-[#fffafc]/85 text-left shadow-[0_18px_42px_-22px_rgba(27,10,18,0.28)] transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-22px_rgba(27,10,18,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d7c]"
                 >
                   <div className="overflow-hidden bg-[#16080f]">
                     <img
@@ -1157,40 +1722,46 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </div>
           )}
         </div>
+        <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-[#1b0a12]/40 sm:hidden">
+          Swipe left or right to switch devices
+        </p>
       </section>
 
-      {/* INSTALL FLOW WITH LIVE SCROLL-DRAWN SPINE & RELEASE LEDGER */}
+      {/* INSTALLATION SECTION & RELEASE LEDGER */}
       <section
         id="install"
-        ref={installSectionRef}
         className="relative mx-auto max-w-6xl px-5 pt-24 sm:pt-28"
       >
         <div className="grid gap-14 lg:grid-cols-12 items-start">
-          {/* Steps with glowing vertical spine */}
           <div className="lg:col-span-7">
-            <div className="pkm-rv">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]">
+            <div data-gsap-stagger>
+              <p
+                data-gsap-item
+                className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]"
+              >
                 Installation
               </p>
-              <h2 className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]">
+              <h2
+                data-gsap-item
+                className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]"
+              >
                 Ready in under a minute.
               </h2>
             </div>
 
             <div className="relative mt-10 pl-12">
-              {/* Background line + live scroll-drawn rose fill */}
               <div
                 aria-hidden="true"
                 className="absolute left-[18px] top-3 bottom-3 w-[2px] rounded-full bg-[#1b0a12]/12 overflow-hidden"
               >
                 <div
                   ref={installSpineRef}
-                  className="pkm-spine-fill h-full w-full bg-gradient-to-b from-[#ff4d7c] to-[#1b0a12]"
-                  style={{ transform: "scaleY(0)" }}
+                  className="h-full w-full origin-top bg-gradient-to-b from-[#ff4d7c] to-[#1b0a12]"
+                  style={{ transform: "scaleY(0)", willChange: "transform" }}
                 />
               </div>
 
-              <ol className="space-y-9">
+              <ol data-gsap-stagger className="space-y-9">
                 {[
                   {
                     num: "01",
@@ -1212,8 +1783,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   return (
                     <li
                       key={step.num}
-                      className="pkm-rv relative"
-                      style={{ transitionDelay: `${i * 80}ms` }}
+                      data-gsap-item
+                      className="relative transition-opacity duration-300"
                     >
                       <span
                         className={`absolute -left-12 top-0.5 flex h-9 w-9 items-center justify-center rounded-full border font-mono text-xs font-bold transition-all duration-500 ${
@@ -1241,11 +1812,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             </div>
           </div>
 
-          {/* Refined Release Ledger */}
-          <aside
-            className="pkm-rv-scale relative lg:col-span-5"
-            style={{ transitionDelay: "140ms" }}
-          >
+          <aside className="relative lg:col-span-5">
             {/* Traveling bow Stop #5 */}
             <span
               data-bow-stop="install"
@@ -1253,68 +1820,70 @@ export function GetAppClient({ release }: GetAppClientProps) {
               data-bow-scale="0.92"
               className="pointer-events-none absolute -top-3 right-6 z-20 h-3 w-3"
             />
-            <TiltFrame maxTilt={3.5} className="rounded-[24px]">
-              <div className="rounded-[24px] border border-[#1b0a12]/12 bg-[#fffafc]/90 p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(27,10,18,0.28)] backdrop-blur">
-                <div className="flex items-start justify-between gap-4 border-b border-[#1b0a12]/10 pb-5">
-                  <div>
-                    <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#1b0a12]/50">
-                      Release Details
-                    </p>
-                    <h3 className="mt-1 font-display text-2xl uppercase tracking-wide text-[#1b0a12]">
-                      PookieMovies.apk
-                    </h3>
-                  </div>
-                  <span className="rounded-full bg-[#1b0a12] px-3 py-1 font-mono text-[11px] font-medium text-[#f7dce6]">
-                    {release.version}
-                  </span>
-                </div>
-
-                <dl className="divide-y divide-[#1b0a12]/10 text-[13px]">
-                  {[
-                    ["Package", "com.pookiemovies.app"],
-                    ["Size", release.sizeLabel],
-                    ["Published", release.publishedLabel],
-                    ["Compatibility", "Android 5.1+ (API 22–34)"],
-                    ["Security", "HTTPS only · Backup off"],
-                    ["License", "MIT Open Source"],
-                  ].map(([label, value]) => (
-                    <div
-                      key={label}
-                      className="flex items-center justify-between gap-4 py-3"
-                    >
-                      <dt className="text-[#1b0a12]/55">{label}</dt>
-                      <dd className="font-mono text-[12px] font-medium text-[#1b0a12] text-right break-all">
-                        {value}
-                      </dd>
+            <div data-release-card>
+              <TiltFrame maxTilt={3.2} className="rounded-[24px]">
+                <div className="rounded-[24px] border border-[#1b0a12]/12 bg-[#fffafc]/90 p-6 sm:p-7 shadow-[0_24px_60px_-28px_rgba(27,10,18,0.28)] backdrop-blur">
+                  <div className="flex items-start justify-between gap-4 border-b border-[#1b0a12]/10 pb-5">
+                    <div>
+                      <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#1b0a12]/50">
+                        Release Details
+                      </p>
+                      <h3 className="mt-1 font-display text-2xl uppercase tracking-wide text-[#1b0a12]">
+                        PookieMovies.apk
+                      </h3>
                     </div>
-                  ))}
-                </dl>
+                    <span className="rounded-full bg-[#1b0a12] px-3 py-1 font-mono text-[11px] font-medium text-[#f7dce6]">
+                      {release.version}
+                    </span>
+                  </div>
 
-                <div className="mt-6 flex flex-col gap-2.5">
-                  <MagneticLink
-                    href={release.downloadUrl}
-                    className="pkm-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ff4d7c] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_12px_26px_-8px_rgba(255,77,124,0.55)] hover:bg-[#f23d6f]"
-                  >
-                    <Download className="h-4 w-4" strokeWidth={2.25} />
-                    Download {release.version}
-                  </MagneticLink>
-                  <a
-                    href={release.releaseUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#1b0a12]/14 px-5 py-2.5 text-[13px] font-medium text-[#1b0a12]/80 transition hover:border-[#1b0a12]/30 hover:text-[#1b0a12]"
-                  >
-                    <span>Open on GitHub</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </a>
+                  <dl className="divide-y divide-[#1b0a12]/10 text-[13px]">
+                    {[
+                      ["Package", "com.pookiemovies.app"],
+                      ["Size", release.sizeLabel],
+                      ["Published", release.publishedLabel],
+                      ["Compatibility", "Android 5.1+ (API 22–34)"],
+                      ["Security", "HTTPS only · Backup off"],
+                      ["License", "MIT Open Source"],
+                    ].map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="flex items-center justify-between gap-4 py-3"
+                      >
+                        <dt className="text-[#1b0a12]/55">{label}</dt>
+                        <dd className="font-mono text-[12px] font-medium text-[#1b0a12] text-right break-all">
+                          {value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <div className="mt-6 flex flex-col gap-2.5">
+                    <MagneticLink
+                      href={release.downloadUrl}
+                      className="pkm-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ff4d7c] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_12px_26px_-8px_rgba(255,77,124,0.55)] hover:bg-[#f23d6f]"
+                    >
+                      <Download className="h-4 w-4" strokeWidth={2.25} />
+                      Download {release.version}
+                    </MagneticLink>
+                    <a
+                      href={release.releaseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#1b0a12]/14 px-5 py-2.5 text-[13px] font-medium text-[#1b0a12]/80 transition hover:border-[#1b0a12]/30 hover:text-[#1b0a12] active:scale-[0.98]"
+                    >
+                      <span>Open on GitHub</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  </div>
                 </div>
-              </div>
-            </TiltFrame>
+              </TiltFrame>
+            </div>
           </aside>
         </div>
       </section>
 
-      {/* MINIMAL HAIRLINE FAQ */}
+      {/* FAQ */}
       <section className="relative mx-auto max-w-3xl px-5 pt-24 sm:pt-28">
         {/* Traveling bow Stop #6 */}
         <span
@@ -1323,25 +1892,27 @@ export function GetAppClient({ release }: GetAppClientProps) {
           data-bow-scale="0.88"
           className="pointer-events-none absolute -left-2 top-28 h-3 w-3"
         />
-        <div className="pkm-rv mb-9">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]">
+        <div data-gsap-stagger className="mb-9">
+          <p
+            data-gsap-item
+            className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#ff4d7c]"
+          >
             Questions
           </p>
-          <h2 className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]">
+          <h2
+            data-gsap-item
+            className="mt-2 font-display text-4xl sm:text-5xl uppercase leading-none text-[#1b0a12]"
+          >
             Good to know.
           </h2>
         </div>
 
-        <div className="pkm-line-draw h-px bg-[#1b0a12]/16" />
-        <div className="divide-y divide-[#1b0a12]/14">
+        <div data-gsap-line className="h-px bg-[#1b0a12]/16" />
+        <div data-gsap-stagger className="divide-y divide-[#1b0a12]/14">
           {FAQS.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
-              <div
-                key={item.q}
-                className="pkm-rv"
-                style={{ transitionDelay: `${idx * 60}ms` }}
-              >
+              <div key={item.q} data-gsap-item>
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
@@ -1375,10 +1946,10 @@ export function GetAppClient({ release }: GetAppClientProps) {
             );
           })}
         </div>
-        <div className="pkm-line-draw h-px bg-[#1b0a12]/16" />
+        <div data-gsap-line className="h-px bg-[#1b0a12]/16" />
       </section>
 
-      {/* CLOSING CURTAIN CALL TO ACTION */}
+      {/* CLOSING CALL TO ACTION */}
       <section className="mx-auto max-w-5xl px-5 pt-24 sm:pt-28 pb-12">
         <div
           ref={ctaCardRef}
@@ -1396,7 +1967,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
             Press play{" "}
             <span className="relative inline-block text-[#ff4d7c]">
               tonight.
-              {/* Traveling bow Stop #7 (final crown on dark stage!) */}
+              {/* Traveling bow Stop #7 */}
               <span
                 data-bow-stop="cta"
                 data-bow-dark="true"
@@ -1424,7 +1995,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
               href="https://github.com/giri20007/PookieMovies"
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-white/20 px-6 py-3.5 text-[14px] font-medium text-[#f7dce6] transition hover:border-white/45 hover:bg-white/5 hover:-translate-y-0.5"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-white/20 px-6 py-3.5 text-[14px] font-medium text-[#f7dce6] transition hover:border-white/45 hover:bg-white/5 hover:-translate-y-0.5 active:scale-[0.97]"
             >
               <span>Source on GitHub</span>
               <ArrowUpRight className="h-4 w-4 opacity-70 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1433,17 +2004,19 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
       </section>
 
-      <div className="px-5 pb-10">
+      <div data-footer-wrap className="px-5 pb-10">
         <PookieMFooter />
       </div>
 
-      {/* Screenshot Lightbox */}
-      {lightbox && (
+      {/* Screenshot Lightbox with Swipe & Prev/Next controls */}
+      {activeLightbox && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={lightbox.title}
-          onClick={() => setLightbox(null)}
+          aria-label={activeLightbox.title}
+          onClick={() => setLightboxIdx(null)}
+          onTouchStart={onGalleryTouchStart}
+          onTouchEnd={onLightboxTouchEnd}
           className="pkm-lightbox-bg fixed inset-0 z-50 flex items-center justify-center bg-[#11050b]/85 p-4 backdrop-blur-md"
         >
           <div
@@ -1453,25 +2026,54 @@ export function GetAppClient({ release }: GetAppClientProps) {
             <div className="mb-3 flex items-center justify-between gap-4 px-1">
               <div>
                 <div className="text-[15px] font-semibold text-[#fffafc]">
-                  {lightbox.title}
+                  {activeLightbox.title}
                 </div>
                 <div className="text-xs text-[#f7dce6]/65">
-                  {lightbox.caption}
+                  {activeLightbox.caption}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setLightbox(null)}
-                aria-label="Close preview"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#f7dce6] transition hover:bg-white/15 hover:rotate-90"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIdx((i) =>
+                      i === null
+                        ? null
+                        : (i - 1 + activeScreens.length) % activeScreens.length
+                    )
+                  }
+                  aria-label="Previous screenshot"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#f7dce6] transition hover:bg-white/15"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIdx((i) =>
+                      i === null ? null : (i + 1) % activeScreens.length
+                    )
+                  }
+                  aria-label="Next screenshot"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#f7dce6] transition hover:bg-white/15"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx(null)}
+                  aria-label="Close preview"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#f7dce6] transition hover:bg-white/15 hover:rotate-90"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <img
-              src={lightbox.src}
-              alt={lightbox.title}
-              className="mx-auto block max-h-[76vh] w-auto rounded-2xl border border-white/10"
+              key={activeLightbox.src}
+              src={activeLightbox.src}
+              alt={activeLightbox.title}
+              className="mx-auto block max-h-[76vh] w-auto rounded-2xl border border-white/10 transition-opacity duration-300"
             />
           </div>
         </div>
