@@ -524,30 +524,48 @@ export function GetAppClient({ release }: GetAppClientProps) {
         />
 
         <div ref={heroCopyRef} className="relative mx-auto max-w-3xl text-center" style={{ willChange: "transform, opacity" }}>
-          <p
-            className="pkm-enter inline-flex items-center gap-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#1b0a12]/62"
-            style={{ animationDelay: "60ms" }}
+          {/* Animated PookieM letter-spawn mark */}
+          <div
+            aria-label="PookieM"
+            className="mb-3 inline-flex items-center justify-center font-display text-[28px] sm:text-[34px] leading-none tracking-wide text-[#1b0a12] select-none"
           >
-            <span className="relative flex h-2 w-2 items-center justify-center">
-              <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#ff4d7c]" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
-            </span>
-            <span>Android APK</span>
-            <span aria-hidden="true">/</span>
-            <span>{release.version}</span>
-            <span aria-hidden="true">/</span>
-            <span>{release.sizeLabel}</span>
-          </p>
+            {"PookieM".split("").map((ch, idx) => (
+              <span
+                key={idx}
+                className={`pkm-hero-word-letter ${ch === "M" ? "text-[#ff4d7c]" : ""}`}
+                style={{ animationDelay: `${idx * 55}ms` }}
+              >
+                {ch}
+              </span>
+            ))}
+          </div>
 
-          <h1 className="relative mt-5 font-display uppercase leading-[0.95] tracking-[0.005em] text-[#1b0a12] text-[clamp(3.1rem,8.8vw,5.9rem)]">
+          <div className="block">
+            <p
+              className="pkm-enter inline-flex items-center gap-2.5 rounded-full border border-[#1b0a12]/12 bg-[#fffafc]/70 px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#1b0a12]/65 backdrop-blur"
+              style={{ animationDelay: "120ms" }}
+            >
+              <span className="relative flex h-2 w-2 items-center justify-center">
+                <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+              </span>
+              <span>Android</span>
+              <span aria-hidden="true">·</span>
+              <span>{release.version}</span>
+              <span aria-hidden="true">·</span>
+              <span>{release.sizeLabel}</span>
+            </p>
+          </div>
+
+          <h1 className="relative mt-5 font-display uppercase leading-[0.95] tracking-[0.005em] text-[#1b0a12] text-[clamp(3.15rem,9vw,6rem)]">
             <span className="block overflow-hidden pb-1">
-              <span className="pkm-mask-line" style={{ animationDelay: "120ms" }}>
-                Cinema nights,
+              <span className="pkm-mask-line" style={{ animationDelay: "180ms" }}>
+                Watch together,
               </span>
             </span>
             <span className="block overflow-hidden pb-1">
-              <span className="pkm-mask-line relative" style={{ animationDelay: "220ms" }}>
-                tuned for{" "}
+              <span className="pkm-mask-line relative" style={{ animationDelay: "280ms" }}>
+                right on{" "}
                 <span className="relative inline-block text-[#ff4d7c]">
                   Android.
                   {/* Traveling bow Stop #1 */}
@@ -563,17 +581,17 @@ export function GetAppClient({ release }: GetAppClientProps) {
           </h1>
 
           <p
-            className="pkm-enter mx-auto mt-6 max-w-xl text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#1b0a12]/68"
-            style={{ animationDelay: "320ms" }}
+            className="pkm-enter mx-auto mt-6 max-w-lg text-[16px] sm:text-[18px] font-normal leading-[1.6] text-[#1b0a12]/72"
+            style={{ animationDelay: "380ms" }}
           >
-            WebAssembly playback, frame-synced Watch Together rooms with voice,
-            and 4× parallel downloads — built cleanly into one tiny APK with no
-            ads.
+            Pick a movie, share your room code, and press play at the same
+            second. No popups, no subscriptions, just one {release.sizeLabel}{" "}
+            app.
           </p>
 
           <div
             className="pkm-enter mt-9 flex flex-wrap items-center justify-center gap-4"
-            style={{ animationDelay: "410ms" }}
+            style={{ animationDelay: "460ms" }}
           >
             <MagneticLink
               href={release.downloadUrl}
@@ -596,10 +614,74 @@ export function GetAppClient({ release }: GetAppClientProps) {
               <ArrowUpRight className="h-4 w-4 opacity-65 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </div>
+
+          {/* Subtle animated scroll cue */}
+          <div
+            className="pkm-enter mt-8 flex justify-center"
+            style={{ animationDelay: "620ms" }}
+            aria-hidden="true"
+          >
+            <a
+              href="#showcase"
+              className="flex flex-col items-center gap-1.5 text-[#1b0a12]/45 transition hover:text-[#ff4d7c]"
+            >
+              <span className="flex h-8 w-5 justify-center rounded-full border border-[#1b0a12]/25 pt-1.5">
+                <span className="pkm-scroll-dot h-1.5 w-1 rounded-full bg-[#ff4d7c]" />
+              </span>
+            </a>
+          </div>
         </div>
 
-        {/* Staged Real-Product Studio Composition (scroll-scrubbed 3D depth) */}
-        <div className="relative mx-auto mt-14 sm:mt-20 max-w-5xl pb-8 sm:pb-16">
+        {/* Staged Real-Product Studio Composition (scroll-scrubbed 3D depth + live floating pills) */}
+        <div className="relative mx-auto mt-10 sm:mt-14 max-w-5xl pb-8 sm:pb-16">
+          {/* Slowly spinning ambient rose conic spotlight behind the devices */}
+          <div
+            aria-hidden="true"
+            className="pkm-halo-spin pointer-events-none absolute left-1/2 top-1/2 h-[380px] w-[380px] sm:h-[620px] sm:w-[620px] rounded-full opacity-35 blur-3xl"
+            style={{
+              background:
+                "conic-gradient(from 0deg, rgba(255,77,124,0.45), rgba(255,250,252,0.15), rgba(217,70,239,0.28), rgba(255,77,124,0.45))",
+            }}
+          />
+
+          {/* Floating live mini pills (refined dark glass, matching app capsule) */}
+          <div
+            aria-hidden="true"
+            className="pkm-enter pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute -left-4 top-8 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            style={{ animationDelay: "740ms" }}
+          >
+            <span className="relative flex h-2 w-2 items-center justify-center">
+              <span className="pkm-live-ring absolute inline-flex h-full w-full rounded-full bg-[#4ade80]" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#4ade80]" />
+            </span>
+            <span className="font-mono tracking-wide">Room synced · 2 watching</span>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pkm-enter pkm-chip-float-b hidden md:flex items-center gap-2 absolute -right-3 top-20 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            style={{ animationDelay: "860ms" }}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d7c]" />
+            <span className="font-mono tracking-wide">4K HDR · Zero ads</span>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pkm-enter pkm-chip-float-a hidden md:flex items-center gap-2.5 absolute right-6 bottom-6 z-30 rounded-full border border-white/15 bg-[#190910]/92 px-3.5 py-2 text-[11px] font-medium text-[#f7dce6] shadow-[0_14px_30px_-8px_rgba(27,10,18,0.42)] backdrop-blur-md"
+            style={{ animationDelay: "960ms" }}
+          >
+            <span className="flex h-3 items-end gap-[2.5px]">
+              {[0, 0.2, 0.45, 0.15].map((delay, i) => (
+                <span
+                  key={i}
+                  className="pkm-eq-bar w-[2.5px] h-full rounded-full bg-[#ff4d7c]"
+                  style={{ animationDelay: `${delay}s` }}
+                />
+              ))}
+            </span>
+            <span className="font-mono tracking-wide">Playing smooth</span>
+          </div>
           <div
             ref={tabletHeroRef}
             className="pkm-device-enter relative mx-auto w-full sm:w-[92%] sm:ml-auto"
