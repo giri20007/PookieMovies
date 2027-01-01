@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
 
 interface PookieMHeaderProps {
   bowAnchorRef?: React.RefObject<HTMLSpanElement>;
@@ -13,13 +14,13 @@ export function PookieMHeader({ bowAnchorRef }: PookieMHeaderProps) {
     <div className="max-w-7xl mx-auto w-full flex items-center justify-center mb-2.5 sm:mb-5">
       <div
         aria-label="PookieM"
-        className="font-display text-[34px] sm:text-5xl tracking-wide text-[#1b0a12] leading-none select-none"
+        className="font-display text-[36px] sm:text-5xl tracking-wide text-[#fff9fc] leading-none select-none"
       >
         {"PookieM".split("").map((ch, idx) =>
           ch === "P" ? (
             <span
               key={idx}
-              className="pookiem-letter relative inline-block text-[#1b0a12]"
+              className="pookiem-letter relative inline-block drop-shadow-[0_2.5px_0_rgba(27,10,18,0.4)]"
               style={{ animationDelay: `${idx * 65}ms` }}
             >
               P
@@ -38,7 +39,7 @@ export function PookieMHeader({ bowAnchorRef }: PookieMHeaderProps) {
           ) : ch === "M" ? (
             <span
               key={idx}
-              className="pookiem-letter relative inline-block text-[#ff4d7c]"
+              className="pookiem-letter relative inline-block pkm-logo-m"
               style={{ animationDelay: `${idx * 65}ms` }}
             >
               M
@@ -58,7 +59,7 @@ export function PookieMHeader({ bowAnchorRef }: PookieMHeaderProps) {
           ) : (
             <span
               key={idx}
-              className="pookiem-letter"
+              className="pookiem-letter drop-shadow-[0_2.5px_0_rgba(27,10,18,0.4)]"
               style={{ animationDelay: `${idx * 65}ms` }}
             >
               {ch}
@@ -88,11 +89,12 @@ const FOOTER_LINKS = [
 
 export function PookieMFooter({
   bowAnchorRef,
-  tone = "light",
+  tone,
   holiday = false,
   githubUrl,
 }: PookieMFooterProps) {
-  const isDark = tone === "dark";
+  const { mode } = useTheme();
+  const isDark = (tone ?? mode) === "dark";
 
   const scrollUp = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -129,9 +131,7 @@ export function PookieMFooter({
         </span>
         ookie
         <span
-          className={`relative inline-block ${
-            isDark ? "pkm-logo-m" : "text-[#ff4d7c]"
-          }`}
+          className="relative inline-block pkm-logo-m"
         >
           M
           <span

@@ -29,6 +29,7 @@ import { SectionHeading } from "./SectionHeading";
 import { useWatchRoom } from "../context/RoomContext";
 import { useAuth } from "../context/AuthContext";
 import { useDownloads } from "../context/DownloadContext";
+import { ThemeToggle } from "../context/ThemeContext";
 
 interface CastProfile {
   id: string | number;
@@ -571,10 +572,10 @@ export default function MovieDetailClient() {
           <button
             type="button"
             onClick={() => router.push("/")}
-            className="px-2.5 py-0.5 rounded-full font-display text-lg sm:text-xl tracking-tight text-[#fffafc] hover:text-[#ff4d7c] active:scale-95 transition-all"
+            className="px-2.5 py-0.5 rounded-full font-display text-lg sm:text-xl tracking-tight text-[#fffafc] hover:opacity-90 active:scale-95 transition-all"
             title="PookieM"
           >
-            Pk<span className="text-[#ff4d7c]">M</span>
+            Pk<span className="pkm-logo-m-sm">M</span>
           </button>
 
           <div className="h-4 w-[1px] bg-[#fffafc]/15" />
@@ -591,6 +592,10 @@ export default function MovieDetailClient() {
           >
             <ArrowLeft className="w-3.5 h-3.5" />
           </button>
+
+          <div className="h-4 w-[1px] bg-[#fffafc]/15" />
+
+          <ThemeToggle variant="inline" />
         </div>
       </div>
 

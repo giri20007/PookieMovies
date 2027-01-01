@@ -29,6 +29,7 @@ import {
 } from "./OnboardingScenes";
 import { PookieBowSvg, PorikiBatSvg } from "./TravelingBow";
 import { SectionHeading } from "./SectionHeading";
+import { ThemeToggle } from "../context/ThemeContext";
 
 const STEP_ITEMS = [
   { num: 1, label: "Profile", heading: "Your Profile" },
@@ -305,17 +306,23 @@ export default function OnboardingExperience() {
       {/* Top Brand + Signature Dark Ink-Capsule Step Bar */}
       <header className="w-full max-w-2xl mx-auto">
         <div className="relative flex items-center justify-center mb-2">
+          <div className="absolute left-0 top-1/2 -translate-y-1/2">
+            <ThemeToggle variant="inline" />
+          </div>
+
           <button
             type="button"
             onClick={() => router.push("/")}
             aria-label="PookieM"
-            className="font-display text-4xl sm:text-5xl tracking-wide text-[#1b0a12] leading-none select-none cursor-pointer"
+            className="font-display text-4xl sm:text-5xl tracking-wide text-[#fff9fc] leading-none select-none cursor-pointer"
           >
             {"PookieM".split("").map((ch, idx) => (
               <span
                 key={idx}
                 className={`pookiem-letter ${
-                  ch === "M" ? "text-[#ff4d7c]" : "text-[#1b0a12]"
+                  ch === "M"
+                    ? "pkm-logo-m"
+                    : "text-[#fff9fc] drop-shadow-[0_2.5px_0_rgba(27,10,18,0.4)]"
                 }`}
                 style={{ animationDelay: `${idx * 65}ms` }}
               >

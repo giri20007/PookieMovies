@@ -32,6 +32,7 @@ import { MediaTypeCapsule } from "../components/MediaTypeCapsule";
 import { ExploreMoodsDeck } from "../components/ExploreMoodsDeck";
 import { useWatchRoom } from "../context/RoomContext";
 import { useAuth } from "../context/AuthContext";
+import { ThemeToggle } from "../context/ThemeContext";
 
 let _inMemorySections: CinemaSectionsData | null = null;
 let _inMemorySectionsRoomId: string | null = null;
@@ -530,10 +531,10 @@ export default function StreamHomePage() {
               setSelectedTag(null);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="px-2.5 py-0.5 rounded-full font-display text-lg sm:text-xl tracking-tight text-[#fffafc] hover:text-[#ff4d7c] active:scale-95 transition-all"
+            className="px-2.5 py-0.5 rounded-full font-display text-lg sm:text-xl tracking-tight text-[#fffafc] hover:opacity-90 active:scale-95 transition-all"
             title="PookieM"
           >
-            Pk<span className="text-[#ff4d7c]">M</span>
+            Pk<span className="pkm-logo-m-sm">M</span>
           </button>
 
           <div className="h-4 w-[1px] bg-[#fffafc]/15" />
@@ -567,6 +568,10 @@ export default function StreamHomePage() {
           >
             <Shuffle className={`w-3.5 h-3.5 ${isShuffling ? "animate-spin" : ""}`} />
           </button>
+
+          <div className="h-4 w-[1px] bg-[#fffafc]/15" />
+
+          <ThemeToggle variant="inline" />
         </div>
       </div>
 

@@ -38,6 +38,7 @@ import { fetchMovieMetaAndStreams } from "../../../lib/api";
 import { browserSupportsHevc, firstH264Index, isHevcFile } from "../../../lib/codecSupport";
 import { ScrollProgressBar, ScrollReveal } from "../../../components/ScrollReveal";
 import { PookieMHeader, PookieMFooter } from "../../../components/PookieMBrand";
+import { ThemeToggle } from "../../../context/ThemeContext";
 import { SectionHeading } from "../../../components/SectionHeading";
 import { useWatchRoom } from "../../../context/RoomContext";
 
@@ -1698,10 +1699,10 @@ export default function DedicatedPlayerPage() {
             <button
               type="button"
               onClick={() => router.push("/")}
-              className="px-2.5 py-0.5 rounded-full font-display text-lg sm:text-xl tracking-tight text-[#fffafc] hover:text-[#ff4d7c] active:scale-95 transition-all"
+              className="px-2.5 py-0.5 rounded-full font-display text-lg sm:text-xl tracking-tight text-[#fffafc] hover:opacity-90 active:scale-95 transition-all"
               title="PookieM"
             >
-              Pk<span className="text-[#ff4d7c]">M</span>
+              Pk<span className="pkm-logo-m-sm">M</span>
             </button>
 
             <div className="h-4 w-[1px] bg-[#fffafc]/15" />
@@ -1718,6 +1719,10 @@ export default function DedicatedPlayerPage() {
             >
               <ArrowLeft className="w-3.5 h-3.5" />
             </button>
+
+            <div className="h-4 w-[1px] bg-[#fffafc]/15" />
+
+            <ThemeToggle variant="inline" />
           </div>
         </div>
       )}

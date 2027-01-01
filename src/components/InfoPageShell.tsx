@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Moon, Sun } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { PookieMFooter } from "./PookieMBrand";
-import type { WinterMode } from "./WinterSnow";
+import { ThemeToggle, useTheme } from "../context/ThemeContext";
 
 export interface InfoSection {
   title: string;
@@ -38,41 +38,16 @@ export function InfoPageShell({
   sections,
   cta,
 }: InfoPageShellProps) {
-  const [mode, setMode] = useState<WinterMode>("light");
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("pkm-getapp-mode");
-      if (saved === "light" || saved === "dark") setMode(saved);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+  const { mode } = useTheme();
 
   useEffect(() => {
     document.documentElement.classList.add("winter-night");
     document.body.classList.add("winter-night");
-    document.documentElement.setAttribute("data-winter-mode", mode);
     return () => {
       document.documentElement.classList.remove("winter-night");
       document.body.classList.remove("winter-night");
-      document.documentElement.removeAttribute("data-winter-mode");
     };
-  }, [mode]);
-
-  const toggleMode = () => {
-    setMode((prev) => {
-      const next: WinterMode = prev === "light" ? "dark" : "light";
-      try {
-        window.localStorage.setItem("pkm-getapp-mode", next);
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
-
-  const isDark = mode === "dark";
+  }, []);
 
   return (
     <div
@@ -95,47 +70,7 @@ export function InfoPageShell({
           <span>Back to PookieMovies</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={toggleMode}
-          role="switch"
-          aria-checked={isDark}
-          aria-label={isDark ? "Switch to light Fade theme" : "Switch to dark Berry theme"}
-          className="relative inline-flex h-8 w-[60px] shrink-0 items-center rounded-full border p-0.5 shadow-[0_8px_20px_-6px_rgba(27,10,18,0.35)] transition-colors duration-300 active:scale-95"
-          style={{
-            backgroundColor: "var(--wt-toggle-bg)",
-            borderColor: "var(--wt-toggle-border)",
-          }}
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1 top-1 h-6 w-6 rounded-full shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              backgroundColor: "var(--wt-toggle-knob)",
-              transform: isDark ? "translateX(26px)" : "translateX(0px)",
-            }}
-          />
-          <span
-            className="relative z-10 flex h-6 w-7 items-center justify-center"
-            style={{
-              color: !isDark
-                ? "var(--wt-toggle-icon-active)"
-                : "var(--wt-toggle-icon-idle)",
-            }}
-          >
-            <Sun className="h-3.5 w-3.5" strokeWidth={2.2} />
-          </span>
-          <span
-            className="relative z-10 flex h-6 w-7 items-center justify-center"
-            style={{
-              color: isDark
-                ? "var(--wt-toggle-icon-active)"
-                : "var(--wt-toggle-icon-idle)",
-            }}
-          >
-            <Moon className="h-3.5 w-3.5" strokeWidth={2.2} />
-          </span>
-        </button>
+        <ThemeToggle variant="inline" />
       </header>
 
       {/* Main editorial document body */}
