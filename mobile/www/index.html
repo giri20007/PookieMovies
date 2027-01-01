@@ -4,60 +4,196 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <title>PookieMovies</title>
+    <title>PookieMovies Offline</title>
     <style>
       * {
         box-sizing: border-box;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
       }
       body {
         margin: 0;
         min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: #1c0d14;
-        color: #f7dce6;
+        background: linear-gradient(180deg, #8b2d52 0%, #6d2241 44%, #4f172f 100%);
+        color: #fff8fb;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        padding: 28px 18px 40px;
+      }
+      .head {
         text-align: center;
-        padding: 24px;
+        margin-bottom: 22px;
       }
       .brand {
         font-size: 40px;
-        font-weight: 800;
+        font-weight: 900;
         letter-spacing: -0.02em;
-        margin-bottom: 10px;
       }
       .brand span {
         color: #ff4d7c;
+        -webkit-text-stroke: 1.4px #1b0a12;
       }
-      p {
-        margin: 0 0 22px;
-        max-width: 300px;
-        line-height: 1.5;
-        font-size: 14px;
-        color: #e4bfc9;
+      .sub {
+        font-size: 13px;
+        color: rgba(255, 228, 240, 0.8);
+        margin-top: 6px;
+      }
+      .actions {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 20px;
       }
       button {
         border: none;
         border-radius: 999px;
         background: #ff4d7c;
         color: #fffafc;
-        padding: 12px 26px;
-        font-size: 15px;
+        padding: 11px 22px;
+        font-size: 13px;
         font-weight: 700;
         cursor: pointer;
       }
       button:active {
         opacity: 0.85;
       }
+      .section-title {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #ff9ec0;
+        margin: 0 0 12px;
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #421327;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 18px;
+        padding: 14px;
+      }
+      .meta {
+        min-width: 0;
+        flex: 1;
+      }
+      .title {
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .info {
+        font-size: 11px;
+        color: rgba(255, 228, 240, 0.72);
+        margin-top: 3px;
+      }
+      .btn-del {
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffe4ef;
+        padding: 9px 13px;
+        font-size: 11px;
+      }
+      .empty {
+        text-align: center;
+        font-size: 13px;
+        color: rgba(255, 228, 240, 0.74);
+        background: #421327;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 20px;
+        padding: 24px 16px;
+      }
     </style>
   </head>
   <body>
-    <div class="brand">Pk<span>M</span></div>
-    <p>Couldn't connect to PookieMovies. Check your internet connection and try again.</p>
-    <button onclick="window.location.href='https://pookiemovies.vercel.app'">Retry</button>
+    <div class="head">
+      <div class="brand">Pookie<span>M</span></div>
+      <div class="sub">Offline Mode · Saved movies play natively via Media3</div>
+    </div>
+
+    <div class="actions">
+      <button onclick="window.location.href='https://pookiemovies.vercel.app'">Reconnect Online</button>
+    </div>
+
+    <p class="section-title">Offline Library</p>
+    <div id="list" class="list">
+      <div class="empty">Checking saved files…</div>
+    </div>
+
+    <script>
+      function fmtBytes(b) {
+        if (!b || b <= 0) return "";
+        if (b >= 1073741824) return (b / 1073741824).toFixed(2) + " GB";
+        return Math.round(b / 1048576) + " MB";
+      }
+
+      async function renderOffline() {
+        const listEl = document.getElementById("list");
+        const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PookieNative;
+        if (!plugin || !plugin.listDownloads) {
+          listEl.innerHTML = '<div class="empty">No saved offline files found yet. Connect once to save movies for offline playback.</div>';
+          return;
+        }
+        try {
+          const res = await plugin.listDownloads();
+          const items = (res && res.items) || [];
+          if (!items.length) {
+            listEl.innerHTML = '<div class="empty">No offline movies saved yet. Download any title when online to watch it here without internet.</div>';
+            return;
+          }
+          listEl.innerHTML = "";
+          items.forEach(function (item) {
+            const card = document.createElement("div");
+            card.className = "card";
+
+            const meta = document.createElement("div");
+            meta.className = "meta";
+            const t = document.createElement("div");
+            t.className = "title";
+            t.textContent = item.title || "Saved Movie";
+            const info = document.createElement("div");
+            info.className = "info";
+            const sizeStr = fmtBytes(item.totalBytes || item.receivedBytes);
+            info.textContent = (item.status === "completed" ? "Ready offline" : item.status) + " · " + (item.qualityBadge || "HD") + (sizeStr ? " · " + sizeStr : "");
+            meta.appendChild(t);
+            meta.appendChild(info);
+            card.appendChild(meta);
+
+            if (item.status === "completed" && item.localUri) {
+              const play = document.createElement("button");
+              play.textContent = "Play";
+              play.onclick = function () {
+                plugin.playVideo({ url: item.localUri, title: item.title || "Offline Video" });
+              };
+              card.appendChild(play);
+            }
+
+            const del = document.createElement("button");
+            del.className = "btn-del";
+            del.textContent = "Delete";
+            del.onclick = async function () {
+              await plugin.deleteDownload({ id: item.id });
+              renderOffline();
+            };
+            card.appendChild(del);
+
+            listEl.appendChild(card);
+          });
+        } catch (e) {
+          listEl.innerHTML = '<div class="empty">Could not load offline files. Tap Reconnect Online above.</div>';
+        }
+      }
+
+      renderOffline();
+    </script>
   </body>
 </html>

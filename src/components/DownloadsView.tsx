@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 import { DownloadItem, useDownloads } from "../context/DownloadContext";
 import { SectionHeading } from "./SectionHeading";
+import {
+  getNativePookiePlugin,
+  openNativePlayer,
+  type NativeDownloadItem,
+} from "../lib/nativeBridge";
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return "0 MB";
@@ -72,6 +77,29 @@ export function DownloadsView() {
   } = useDownloads();
 
   const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
+  const [nativeItems, setNativeItems] = useState<NativeDownloadItem[]>([]);
+
+  useEffect(() => {
+    const plugin = getNativePookiePlugin();
+    if (!plugin) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await plugin.listDownloads();
+        if (alive && Array.isArray(res?.items)) {
+          setNativeItems(res.items);
+        }
+      } catch {
+        // ignore transient errors
+      }
+    };
+    void poll();
+    const t = window.setInterval(poll, 1600);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, []);
 
   const filteredItems = useMemo(() => {
     if (filter === "active") {
@@ -402,6 +430,71 @@ export function DownloadsView() {
                       </>
                     )}
                   </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Real Android DownloadManager offline files (visible only inside APK v1.0.2+) */}
+      {nativeItems.length > 0 && (
+        <div className="space-y-3 pt-2 border-t border-[#1b0a12]/10">
+          <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#ff4d7c]">
+            Saved on Device (Offline Ready)
+          </p>
+          {nativeItems.map((ni) => {
+            const pct =
+              ni.totalBytes > 0
+                ? Math.min(100, Math.round((ni.receivedBytes / ni.totalBytes) * 100))
+                : 0;
+            const done = ni.status === "completed";
+            return (
+              <div
+                key={ni.id}
+                className="flex items-center justify-between gap-3 rounded-2xl bg-[#f8f1f4] border border-[#1b0a12]/10 p-3.5"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="text-sm font-bold text-[#1b0a12] truncate">
+                    {ni.title}
+                  </div>
+                  <div className="font-mono text-[11px] text-[#1b0a12]/65">
+                    {done
+                      ? `Ready offline · ${ni.qualityBadge || "HD"}`
+                      : ni.totalBytes > 0
+                      ? `${pct}% · ${formatBytes(ni.receivedBytes)} / ${formatBytes(ni.totalBytes)}`
+                      : `${ni.status} · ${ni.qualityBadge || "HD"}`}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {done && ni.localUri && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void openNativePlayer({
+                          url: ni.localUri,
+                          title: ni.title,
+                        })
+                      }
+                      className="px-3.5 py-1.5 rounded-full ink-capsule-pill text-[#fffafc] text-[11px] font-extrabold inline-flex items-center gap-1"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>Play</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const plugin = getNativePookiePlugin();
+                      if (!plugin) return;
+                      await plugin.deleteDownload({ id: ni.id });
+                      setNativeItems((prev) => prev.filter((x) => x.id !== ni.id));
+                    }}
+                    className="p-1.5 rounded-full bg-[#fffafc] hover:bg-[#ff4d7c] text-[#1b0a12]/70 hover:text-[#fffafc] border border-[#1b0a12]/15 transition-colors"
+                    aria-label={`Delete ${ni.title}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             );

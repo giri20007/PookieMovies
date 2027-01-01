@@ -12,6 +12,7 @@ import React, {
 import Link from "next/link";
 import { CheckCircle2, Download, X } from "lucide-react";
 import { MovieMetadata, StreamingQualityOption } from "../types";
+import { startNativeDownload } from "../lib/nativeBridge";
 
 export type DownloadStatus =
   | "preparing"
@@ -682,6 +683,25 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
         quality.streamUrl
       );
       const id = `${movie.id}_${quality.id}_${Date.now()}`;
+
+      // Inside the Android APK (v1.0.2+), save directly as a real file via DownloadManager
+      // so huge movies work offline with notification progress & zero IndexedDB crashes.
+      const nativeQueued = await startNativeDownload({
+        url: quality.streamUrl,
+        title: movie.cleanTitle || safeName,
+        fileName: safeName,
+        posterUrl: movie.posterUrl || movie.backdropUrl || "",
+        qualityBadge: quality.qualityBadge || "HD",
+      });
+      if (nativeQueued) {
+        showNotice({
+          id,
+          title: movie.cleanTitle || safeName,
+          status: "started",
+          message: "Saving offline file to device (check notifications)",
+        });
+        return;
+      }
       const newItem: DownloadItem = {
         id,
         movieId: movie.id,
