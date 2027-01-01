@@ -2083,17 +2083,8 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
       </section>
 
-      <div data-footer-wrap className="px-1 pb-6">
-        <PookieMFooter
-          tone={mode}
-          holiday
-          appInfo={{
-            version: release.version,
-            sizeLabel: release.sizeLabel,
-            downloadUrl: release.downloadUrl,
-            releaseUrl: release.releaseUrl,
-          }}
-        />
+      <div data-footer-wrap className="px-5 pb-10">
+        <PookieMFooter tone={mode} holiday />
       </div>
 
       {/* Screenshot Lightbox with Swipe & Prev/Next controls */}
