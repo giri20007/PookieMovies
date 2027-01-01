@@ -1234,3 +1234,103 @@ movi-player::part(center-play) {
     transition: none !important;
   }
 }
+
+/* Traveling StoryBow wing physics & aura */
+.story-bow {
+  filter: drop-shadow(0 6px 12px rgba(27, 10, 18, 0.25));
+}
+
+.story-bow[data-dark="true"] {
+  filter: drop-shadow(0 0 18px rgba(255, 77, 124, 0.72))
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.story-bow-left,
+.story-bow-right {
+  transform-box: view-box;
+  transform-origin: 32px 21px;
+}
+
+@keyframes storyWingFlapL {
+  0%, 100% { transform: scaleX(1) rotate(0deg); }
+  50% { transform: scaleX(0.54) rotate(8deg); }
+}
+
+@keyframes storyWingFlapR {
+  0%, 100% { transform: scaleX(1) rotate(0deg); }
+  50% { transform: scaleX(0.54) rotate(-8deg); }
+}
+
+.story-bow[data-flying="true"] .story-bow-left {
+  animation: storyWingFlapL 0.24s ease-in-out infinite;
+}
+
+.story-bow[data-flying="true"] .story-bow-right {
+  animation: storyWingFlapR 0.24s ease-in-out infinite;
+}
+
+@keyframes storyRestL {
+  0%, 76%, 100% { transform: scaleX(1); }
+  88% { transform: scaleX(0.84) rotate(3deg); }
+}
+
+@keyframes storyRestR {
+  0%, 76%, 100% { transform: scaleX(1); }
+  88% { transform: scaleX(0.84) rotate(-3deg); }
+}
+
+.story-bow[data-flying="false"] .story-bow-left {
+  animation: storyRestL 4.4s ease-in-out infinite;
+}
+
+.story-bow[data-flying="false"] .story-bow-right {
+  animation: storyRestR 4.4s ease-in-out infinite;
+}
+
+@keyframes storyBurstOut {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(46px) scale(0.2);
+  }
+}
+
+.story-burst-dot {
+  animation: storyBurstOut 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  border: 1px solid #1b0a12;
+}
+
+/* Sticky Cinema Stage crossfade/depth transition */
+.pkm-stage-slide {
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.pkm-stage-slide[data-state="active"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotateX(0deg);
+  pointer-events: auto;
+}
+
+.pkm-stage-slide[data-state="before"] {
+  opacity: 0;
+  transform: translate3d(0, -48px, 0) scale(0.92) rotateX(8deg);
+  pointer-events: none;
+}
+
+.pkm-stage-slide[data-state="after"] {
+  opacity: 0;
+  transform: translate3d(0, 56px, 0) scale(0.94) rotateX(-6deg);
+  pointer-events: none;
+}
+
+/* Scroll-drawn vertical progress spine inside Install */
+.pkm-spine-fill {
+  transform-origin: top center;
+  will-change: transform;
+}
