@@ -163,13 +163,15 @@ export function StoryBow({ stops }: StoryBowProps) {
               ? 1 + Math.sin((sinceClick / 450) * Math.PI) * 0.28
               : 1;
 
-          // Keep bow cleanly inside viewport margins
-          const pad = 26;
+          // Keep bow cleanly inside viewport margins (scaled down gracefully on phones)
+          const isMobile = window.innerWidth < 640;
+          const mobileFactor = isMobile ? 0.7 : 1;
+          const pad = isMobile ? 22 : 26;
           const cx = Math.max(pad, Math.min(window.innerWidth - pad, s.curX));
           const cy = Math.max(pad, Math.min(window.innerHeight - pad, s.curY + idleBob));
 
           bow.style.opacity = "1";
-          bow.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(s.curRot + spin).toFixed(1)}deg) scale(${(s.curScale * popScale).toFixed(3)})`;
+          bow.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(s.curRot + spin).toFixed(1)}deg) scale(${(s.curScale * mobileFactor * popScale).toFixed(3)})`;
           bow.setAttribute("data-flying", s.flapSpeed > 0.12 ? "true" : "false");
           bow.setAttribute("data-dark", s.curDark ? "true" : "false");
         }
@@ -204,7 +206,7 @@ export function StoryBow({ stops }: StoryBowProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30 hidden sm:block overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     >
       {/* Fading silk sparkle wake */}
       {Array.from({ length: TRAIL_COUNT }).map((_, i) => (

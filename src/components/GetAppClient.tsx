@@ -42,6 +42,7 @@ const BOW_STOPS = [
   "hero",
   "phone",
   "stage",
+  "stage-mobile",
   "gallery",
   "install",
   "faq",
@@ -1031,18 +1032,18 @@ export function GetAppClient({ release }: GetAppClientProps) {
         ref={heroSectionRef}
         className="relative mx-auto max-w-6xl px-5 pt-14 sm:pt-20"
       >
-        {/* Subtle animated gradient wash (lighter on small mobile) */}
+        {/* Subtle animated gradient wash (visible smoothly on mobile & desktop) */}
         <div
           aria-hidden="true"
-          className="pkm-hero-wash pointer-events-none hidden sm:block absolute -inset-x-16 -top-10 bottom-0 rounded-full"
+          className="pkm-hero-wash pointer-events-none absolute -inset-x-16 -top-10 bottom-0 rounded-full opacity-75 sm:opacity-100"
         />
 
-        {/* Delicate ambient particles (desktop/tablet only for mobile perf) */}
-        <div aria-hidden="true" className="pointer-events-none hidden sm:block absolute inset-0 overflow-hidden">
+        {/* Delicate ambient particles (subset shown cleanly on mobile) */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           {HERO_PARTICLES.map((p, idx) => (
             <span
               key={idx}
-              className="pkm-particle absolute rounded-full"
+              className={`pkm-particle absolute rounded-full ${idx >= 4 ? "hidden sm:block" : ""}`}
               style={
                 {
                   left: p.left,
@@ -1138,7 +1139,7 @@ export function GetAppClient({ release }: GetAppClientProps) {
                   data-bow-stop="hero"
                   data-bow-tilt="16"
                   data-bow-scale="0.92"
-                  className="pointer-events-none absolute -right-7 -top-4 h-3 w-3"
+                  className="pointer-events-none absolute -right-3 -top-2 sm:-right-7 sm:-top-4 h-3 w-3"
                 />
               </span>
             </span>
@@ -1517,7 +1518,15 @@ export function GetAppClient({ release }: GetAppClientProps) {
         </div>
 
         {/* Mobile / Tablet Stacked Chapters (GSAP ScrollTrigger reveals) */}
-        <div className="lg:hidden overflow-hidden rounded-[28px] bg-[#16080f] px-6 py-14 text-[#fffafc] shadow-[0_28px_70px_-24px_rgba(27,10,18,0.5)] space-y-16">
+        <div className="lg:hidden relative overflow-hidden rounded-[28px] bg-[#16080f] px-6 py-14 text-[#fffafc] shadow-[0_28px_70px_-24px_rgba(27,10,18,0.5)] space-y-16">
+          {/* Traveling bow mobile stop (glows over dark card) */}
+          <span
+            data-bow-stop="stage-mobile"
+            data-bow-dark="true"
+            data-bow-tilt="10"
+            data-bow-scale="0.95"
+            className="pointer-events-none absolute right-5 top-8 h-3 w-3"
+          />
           {STAGE_ACTS.map((act, i) => (
             <div key={act.id} data-mobile-chapter className="space-y-5">
               <div>
