@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Forward10
@@ -72,13 +73,20 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.pookiemovies.nativeapp.data.AppPreferences
+import com.pookiemovies.nativeapp.data.ContinueWatchingEntry
 import com.pookiemovies.nativeapp.data.FormatParser
 import com.pookiemovies.nativeapp.ui.theme.MonoFont
 import com.pookiemovies.nativeapp.ui.theme.SansFont
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Custom PookieM fullscreen hardware-accelerated video player (AndroidX Media3 / ExoPlayer).
@@ -92,12 +100,18 @@ class PlayerActivity : ComponentActivity() {
 
     private var player: ExoPlayer? = null
     private var inPipMode by mutableStateOf(false)
+    private var progressEntryBase: ContinueWatchingEntry? = null
 
     companion object {
         private const val EXTRA_URL = "extra_url"
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_SUB_URLS = "extra_sub_urls"
         private const val EXTRA_SUB_LANGS = "extra_sub_langs"
+        private const val EXTRA_MEDIA_ID = "extra_media_id"
+        private const val EXTRA_MEDIA_TYPE = "extra_media_type"
+        private const val EXTRA_POSTER = "extra_poster"
+        private const val EXTRA_BACKDROP = "extra_backdrop"
+        private const val EXTRA_START_MS = "extra_start_ms"
 
         fun createIntent(
             context: Context,
@@ -105,11 +119,21 @@ class PlayerActivity : ComponentActivity() {
             title: String,
             subUrls: ArrayList<String> = arrayListOf(),
             subLangs: ArrayList<String> = arrayListOf(),
+            mediaId: String = "",
+            mediaType: String = "movie",
+            posterUrl: String = "",
+            backdropUrl: String = "",
+            startMs: Long = 0L,
         ): Intent = Intent(context, PlayerActivity::class.java).apply {
             putExtra(EXTRA_URL, url)
             putExtra(EXTRA_TITLE, title)
             putStringArrayListExtra(EXTRA_SUB_URLS, subUrls)
             putStringArrayListExtra(EXTRA_SUB_LANGS, subLangs)
+            putExtra(EXTRA_MEDIA_ID, mediaId)
+            putExtra(EXTRA_MEDIA_TYPE, mediaType)
+            putExtra(EXTRA_POSTER, posterUrl)
+            putExtra(EXTRA_BACKDROP, backdropUrl)
+            putExtra(EXTRA_START_MS, startMs)
         }
     }
 
@@ -123,6 +147,21 @@ class PlayerActivity : ComponentActivity() {
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "PookieMovies" }
         val subUrls = intent.getStringArrayListExtra(EXTRA_SUB_URLS) ?: arrayListOf()
         val subLangs = intent.getStringArrayListExtra(EXTRA_SUB_LANGS) ?: arrayListOf()
+        val mediaId = intent.getStringExtra(EXTRA_MEDIA_ID).orEmpty()
+        val mediaType = intent.getStringExtra(EXTRA_MEDIA_TYPE).orEmpty().ifBlank { "movie" }
+        val posterUrl = intent.getStringExtra(EXTRA_POSTER).orEmpty()
+        val backdropUrl = intent.getStringExtra(EXTRA_BACKDROP).orEmpty()
+        val startMs = intent.getLongExtra(EXTRA_START_MS, 0L)
+        if (mediaId.isNotBlank()) {
+            progressEntryBase = ContinueWatchingEntry(
+                mediaId = mediaId,
+                type = mediaType,
+                title = title,
+                posterUrl = posterUrl,
+                backdropUrl = backdropUrl,
+                streamUrl = streamUrl,
+            )
+        }
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
 
@@ -147,6 +186,7 @@ class PlayerActivity : ComponentActivity() {
                 .build()
 
             setMediaItem(mediaItem)
+            if (startMs > 5_000L) seekTo(startMs)
             prepare()
             playWhenReady = true
         }
@@ -156,10 +196,12 @@ class PlayerActivity : ComponentActivity() {
             var controlsVisible by remember { mutableStateOf(true) }
             var isPlaying by remember { mutableStateOf(true) }
             var isBuffering by remember { mutableStateOf(true) }
-            var positionMs by remember { mutableLongStateOf(0L) }
+            var positionMs by remember { mutableLongStateOf(startMs) }
             var durationMs by remember { mutableLongStateOf(0L) }
             var speed by remember { mutableFloatStateOf(1f) }
             var subsEnabled by remember { mutableStateOf(subUrls.isNotEmpty()) }
+            var audioGroups by remember { mutableStateOf<List<Tracks.Group>>(emptyList()) }
+            var selectedAudioIdx by remember { mutableStateOf(0) }
             var hudText by remember { mutableStateOf<String?>(null) }
             var hudIsVolume by remember { mutableStateOf(false) }
 
@@ -171,18 +213,27 @@ class PlayerActivity : ComponentActivity() {
                     override fun onPlaybackStateChanged(state: Int) {
                         isBuffering = state == Player.STATE_BUFFERING
                     }
+                    override fun onTracksChanged(tracks: Tracks) {
+                        audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.length > 0 }
+                    }
                 }
                 exo.addListener(listener)
                 onDispose {
+                    saveCurrentProgress()
                     exo.removeListener(listener)
                     exo.release()
                 }
             }
 
             LaunchedEffect(exo) {
+                var ticks = 0
                 while (true) {
                     positionMs = exo.currentPosition.coerceAtLeast(0L)
                     durationMs = exo.duration.coerceAtLeast(0L)
+                    ticks += 1
+                    if (ticks % 10 == 0 && exo.isPlaying) {
+                        saveCurrentProgress()
+                    }
                     delay(400)
                 }
             }
@@ -329,6 +380,27 @@ class PlayerActivity : ComponentActivity() {
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
+                            if (audioGroups.size > 1) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color(0x33FFFFFF))
+                                        .clickable {
+                                            selectedAudioIdx = (selectedAudioIdx + 1) % audioGroups.size
+                                            val grp = audioGroups[selectedAudioIdx]
+                                            exo.trackSelectionParameters = exo.trackSelectionParameters
+                                                .buildUpon()
+                                                .setOverrideForType(TrackSelectionOverride(grp.mediaTrackGroup, 0))
+                                                .build()
+                                            val lang = grp.getTrackFormat(0).language ?: "Track ${selectedAudioIdx + 1}"
+                                            hudIsVolume = true
+                                            hudText = "Audio: ${lang.uppercase()}"
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                ) {
+                                    Icon(Icons.Rounded.Audiotrack, "Audio track", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                            }
                             if (subUrls.isNotEmpty()) {
                                 Box(
                                     modifier = Modifier
@@ -526,7 +598,20 @@ class PlayerActivity : ComponentActivity() {
         inPipMode = isInPictureInPictureMode
     }
 
+    private fun saveCurrentProgress() {
+        val base = progressEntryBase ?: return
+        val exo = player ?: return
+        val pos = exo.currentPosition.coerceAtLeast(0L)
+        val dur = exo.duration.coerceAtLeast(0L)
+        if (pos < 5_000L) return
+        val appCtx = applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            AppPreferences.saveProgress(appCtx, base.copy(positionMs = pos, durationMs = dur))
+        }
+    }
+
     override fun onPause() {
+        saveCurrentProgress()
         super.onPause()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !isInPictureInPictureMode) {
             player?.pause()
@@ -534,6 +619,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        saveCurrentProgress()
         player?.release()
         player = null
         super.onDestroy()

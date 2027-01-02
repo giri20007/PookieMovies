@@ -87,6 +87,29 @@ data class OfflineDownloadEntry(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
+@Serializable
+data class ContinueWatchingEntry(
+    val mediaId: String,
+    val type: String = "movie",
+    val title: String,
+    val posterUrl: String = "",
+    val backdropUrl: String = "",
+    val streamUrl: String,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class AuthUser(
+    val id: String = "",
+    val name: String = "",
+    val email: String = "",
+    val bio: String = "",
+    val avatarBg: String = "#ff4d7c",
+    val watchlistCount: Int = 0,
+)
+
 object FormatParser {
     private val res4k = Regex("(^|[^A-Z0-9])(2160P?|4K|UHD)(?=[^A-Z0-9]|$)")
     private val res1080 = Regex("(^|[^A-Z0-9])1080P?(?=[^A-Z0-9]|$)")

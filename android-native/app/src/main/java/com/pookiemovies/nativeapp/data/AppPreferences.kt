@@ -20,6 +20,8 @@ object AppPreferences {
     private val THEME_KEY = stringPreferencesKey("theme_mode")
     private val DOWNLOADS_KEY = stringPreferencesKey("offline_downloads_v1")
     private val WATCHLIST_KEY = stringPreferencesKey("watchlist_v1")
+    private val CONTINUE_KEY = stringPreferencesKey("continue_watching_v1")
+    private val SESSION_COOKIE_KEY = stringPreferencesKey("session_cookie_v1")
     private val json = Json { ignoreUnknownKeys = true }
 
     fun themeMode(context: Context): Flow<String> =
@@ -27,6 +29,36 @@ object AppPreferences {
 
     suspend fun setThemeMode(context: Context, mode: String) {
         context.pookieStore.edit { prefs -> prefs[THEME_KEY] = mode }
+    }
+
+    fun sessionCookie(context: Context): Flow<String> =
+        context.pookieStore.data.map { prefs -> prefs[SESSION_COOKIE_KEY].orEmpty() }
+
+    suspend fun setSessionCookie(context: Context, cookie: String) {
+        context.pookieStore.edit { prefs -> prefs[SESSION_COOKIE_KEY] = cookie }
+    }
+
+    fun continueWatching(context: Context): Flow<List<ContinueWatchingEntry>> =
+        context.pookieStore.data.map { prefs ->
+            val raw = prefs[CONTINUE_KEY] ?: return@map emptyList()
+            runCatching { json.decodeFromString<List<ContinueWatchingEntry>>(raw) }
+                .getOrDefault(emptyList())
+                .sortedByDescending { it.updatedAt }
+        }
+
+    suspend fun saveProgress(context: Context, entry: ContinueWatchingEntry) {
+        if (entry.mediaId.isBlank() || entry.streamUrl.isBlank()) return
+        val current = continueWatching(context).first()
+            .filterNot { it.mediaId == entry.mediaId }
+        val pct = if (entry.durationMs > 0L) entry.positionMs.toFloat() / entry.durationMs else 0f
+        val next = if (pct > 0.94f) {
+            current
+        } else {
+            (listOf(entry.copy(updatedAt = System.currentTimeMillis())) + current).take(16)
+        }
+        context.pookieStore.edit { prefs ->
+            prefs[CONTINUE_KEY] = json.encodeToString(next)
+        }
     }
 
     fun watchlist(context: Context): Flow<List<MediaItem>> =

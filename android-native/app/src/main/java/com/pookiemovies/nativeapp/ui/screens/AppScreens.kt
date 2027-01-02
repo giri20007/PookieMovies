@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import com.pookiemovies.nativeapp.ui.components.NativeTravelingButterfly
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -122,6 +124,28 @@ fun HomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val watchlist by AppPreferences.watchlist(context).collectAsState(initial = emptyList())
+    val continueList by AppPreferences.continueWatching(context).collectAsState(initial = emptyList())
+    val homeListState = rememberLazyListState()
+    var browseMode by remember { mutableStateOf("movie") }
+    var browsePage by remember { mutableIntStateOf(1) }
+    var browseItems by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+
+    LaunchedEffect(browseMode, browsePage) {
+        browseItems = PookieApi.fetchCatalog(
+            type = browseMode,
+            id = if (browseMode == "series") "latest_series" else "latest_movies",
+            skip = (browsePage - 1) * 15,
+        ).take(12)
+    }
+
+    val scrollProgress by remember {
+        derivedStateOf {
+            val totalItems = homeListState.layoutInfo.totalItemsCount.coerceAtLeast(1)
+            val idx = homeListState.firstVisibleItemIndex
+            val off = homeListState.firstVisibleItemScrollOffset / 900f
+            ((idx + off) / (totalItems.toFloat() * 0.85f)).coerceIn(0f, 1f)
+        }
+    }
 
     if (loading && sections == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -198,11 +222,13 @@ fun HomeScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 72.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(26.dp),
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = homeListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 72.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp),
+        ) {
         item {
             Column(
                 modifier = Modifier
@@ -259,6 +285,84 @@ fun HomeScreen(
             }
         }
 
+        if (continueList.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionHeadingNative(
+                        title = "Continue Watching",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    val cwState = rememberLazyListState()
+                    LazyRow(
+                        state = cwState,
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(continueList, key = { "cw_${it.mediaId}" }) { cw ->
+                            val pct = if (cw.durationMs > 0L) (cw.positionMs.toFloat() / cw.durationMs).coerceIn(0.05f, 1f) else 0.15f
+                            Box(
+                                modifier = Modifier
+                                    .width(214.dp)
+                                    .aspectRatio(16f / 9f)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color(0xFF1B0A12))
+                                    .border(2.dp, palette.cardBorder, RoundedCornerShape(18.dp))
+                                    .clickable {
+                                        context.startActivity(
+                                            PlayerActivity.createIntent(
+                                                context = context,
+                                                url = cw.streamUrl,
+                                                title = cw.title,
+                                                mediaId = cw.mediaId,
+                                                mediaType = cw.type,
+                                                posterUrl = cw.posterUrl,
+                                                backdropUrl = cw.backdropUrl,
+                                                startMs = cw.positionMs,
+                                            )
+                                        )
+                                    },
+                            ) {
+                                AsyncImage(
+                                    model = cw.backdropUrl.ifBlank { cw.posterUrl },
+                                    contentDescription = cw.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xD81B0A12)))),
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Text(
+                                        text = cw.title,
+                                        fontFamily = SansFont,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    LinearProgressIndicator(
+                                        progress = { pct },
+                                        color = palette.accent,
+                                        trackColor = Color(0x55FFFFFF),
+                                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (data.top10.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -302,6 +406,80 @@ fun HomeScreen(
             item { MediaRailSection("Series", data.newSeries, onOpenMedia) }
         }
 
+        if (browseItems.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Browse All", fontFamily = DisplayFont, fontSize = 22.sp, color = palette.ink)
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(palette.capsuleBg)
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            listOf("movie" to "Movies", "series" to "Series").forEach { (id, label) ->
+                                val active = browseMode == id
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(if (active) palette.accent else Color.Transparent)
+                                        .clickable {
+                                            browseMode = id
+                                            browsePage = 1
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                                ) {
+                                    Text(label, fontFamily = MonoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+
+                    browseItems.chunked(3).forEach { rowItems ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            rowItems.forEach { m ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    MediaPosterCard(item = m, onClick = { onOpenMedia(m) }, width = 120.dp)
+                                }
+                            }
+                            repeat(3 - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(
+                            enabled = browsePage > 1,
+                            onClick = { browsePage = (browsePage - 1).coerceAtLeast(1) },
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, palette.border),
+                        ) {
+                            Text("Prev", fontFamily = MonoFont, fontSize = 11.sp, color = palette.ink)
+                        }
+                        Text("  Page $browsePage  ", fontFamily = MonoFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.ink)
+                        OutlinedButton(
+                            onClick = { browsePage = (browsePage + 1).coerceAtMost(20) },
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, palette.border),
+                        ) {
+                            Text("Next", fontFamily = MonoFont, fontSize = 11.sp, color = palette.ink)
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Column(
                 modifier = Modifier
@@ -339,6 +517,13 @@ fun HomeScreen(
                 }
             }
         }
+        }
+
+        // Exact native 3D hinged-wing PookieM Rose butterfly following scroll
+        NativeTravelingButterfly(
+            scrollProgress = scrollProgress,
+            isScrolling = homeListState.isScrollInProgress,
+        )
     }
 }
 
@@ -668,14 +853,18 @@ fun SearchScreen(
 fun DetailScreen(
     initialItem: MediaItem,
     onBack: () -> Unit,
+    onOpenMedia: (MediaItem) -> Unit = {},
 ) {
     val palette = LocalPookiePalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val watchlist by AppPreferences.watchlist(context).collectAsState(initial = emptyList())
+    val continueList by AppPreferences.continueWatching(context).collectAsState(initial = emptyList())
+    val savedProgress = continueList.firstOrNull { it.mediaId == initialItem.id }
 
     var meta by remember(initialItem.id) { mutableStateOf(initialItem) }
     var extras by remember(initialItem.id) { mutableStateOf(DetailExtras()) }
+    var related by remember(initialItem.id) { mutableStateOf<List<MediaItem>>(emptyList()) }
     var streams by remember(initialItem.id) { mutableStateOf<List<StreamOption>>(emptyList()) }
     var loadingStreams by remember(initialItem.id) { mutableStateOf(true) }
     var selectedSeason by remember { mutableIntStateOf(1) }
@@ -720,6 +909,12 @@ fun DetailScreen(
                 ?.id
         }
         extras = PookieApi.fetchDetailExtras(merged)
+        val firstGenre = merged.genres.firstOrNull().orEmpty()
+        if (firstGenre.isNotBlank()) {
+            related = PookieApi.fetchCatalog(type = merged.type, genre = firstGenre)
+                .filterNot { it.id == merged.id }
+                .take(12)
+        }
     }
 
     LaunchedEffect(initialItem.id, selectedEpisodeId, meta.type) {
@@ -741,6 +936,11 @@ fun DetailScreen(
             title = meta.title,
             subUrls = ArrayList(stream.subtitles.map { it.url }),
             subLangs = ArrayList(stream.subtitles.map { it.lang }),
+            mediaId = meta.id,
+            mediaType = meta.type,
+            posterUrl = meta.posterUrl,
+            backdropUrl = meta.backdropUrl,
+            startMs = savedProgress?.positionMs ?: 0L,
         )
         context.startActivity(intent)
     }
@@ -814,6 +1014,7 @@ fun DetailScreen(
                                 .clickable {
                                     scope.launch {
                                         val saved = AppPreferences.toggleWatchlist(context, meta)
+                                        PookieApi.syncWatchlistToggle(meta)
                                         Toast.makeText(
                                             context,
                                             if (saved) "Saved to Library" else "Removed from Library",
@@ -949,7 +1150,11 @@ fun DetailScreen(
                                 ) {
                                     Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Play ${first.qualityBadge}", fontFamily = SansFont, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = if ((savedProgress?.positionMs ?: 0L) > 15_000L) "Resume" else "Play ${first.qualityBadge}",
+                                        fontFamily = SansFont,
+                                        fontWeight = FontWeight.Bold,
+                                    )
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -1230,6 +1435,20 @@ fun DetailScreen(
                 }
             }
         }
+
+        if (related.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionHeadingNative(title = "More Like This")
+                    val relState = rememberLazyListState()
+                    LazyRow(state = relState, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(related, key = { "rel_${it.id}" }) { rItem ->
+                            MediaPosterCard(item = rItem, onClick = { onOpenMedia(rItem) })
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1472,6 +1691,10 @@ fun ProfileScreen(
         contentPadding = PaddingValues(top = 74.dp, start = 16.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        item {
+            AuthProfileCard()
+        }
+
         item {
             Surface(
                 shape = RoundedCornerShape(26.dp),

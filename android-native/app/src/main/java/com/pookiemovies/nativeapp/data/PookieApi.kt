@@ -15,8 +15,13 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -35,20 +40,148 @@ object PookieApi {
         return el.contentOrNull?.trim().orEmpty()
     }
 
+    private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+    @Volatile var activeSessionCookie: String = ""
+
     private fun getJson(path: String, query: Map<String, String>): JsonObject? {
         val builder = (BASE_URL + path).toHttpUrl().newBuilder()
         query.forEach { (k, v) -> if (v.isNotBlank()) builder.addQueryParameter(k, v) }
-        val req = Request.Builder()
+        val reqBuilder = Request.Builder()
             .url(builder.build())
             .header("User-Agent", "PookieMoviesApp/2.0-native")
-            .build()
+        if (activeSessionCookie.isNotBlank()) {
+            reqBuilder.header("Cookie", activeSessionCookie)
+        }
         return runCatching {
-            client.newCall(req).execute().use { res ->
+            client.newCall(reqBuilder.build()).execute().use { res ->
                 if (!res.isSuccessful) return null
                 val body = res.body?.string() ?: return null
                 json.parseToJsonElement(body).jsonObject
             }
         }.getOrNull()
+    }
+
+    data class ApiResult(val ok: Boolean, val data: JsonObject? = null, val error: String = "", val cookie: String = "")
+
+    private fun postJson(path: String, payload: JsonObject): ApiResult {
+        val reqBuilder = Request.Builder()
+            .url(BASE_URL + path)
+            .header("User-Agent", "PookieMoviesApp/2.0-native")
+            .post(payload.toString().toRequestBody(JSON_MEDIA))
+        if (activeSessionCookie.isNotBlank()) {
+            reqBuilder.header("Cookie", activeSessionCookie)
+        }
+        return runCatching {
+            client.newCall(reqBuilder.build()).execute().use { res ->
+                val setCookie = res.headers("Set-Cookie")
+                    .firstOrNull { it.contains("pookiem", ignoreCase = true) || it.contains("session", ignoreCase = true) }
+                    ?.substringBefore(";")
+                    .orEmpty()
+                val raw = res.body?.string().orEmpty()
+                val parsed = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull()
+                if (res.isSuccessful) {
+                    ApiResult(ok = true, data = parsed, cookie = setCookie)
+                } else {
+                    val err = parsed?.str("error").orEmpty().ifBlank { "Request failed (${res.code})" }
+                    ApiResult(ok = false, data = parsed, error = err)
+                }
+            }
+        }.getOrElse { ApiResult(ok = false, error = "Network error. Check connection.") }
+    }
+
+    private fun parseUser(obj: JsonObject?): AuthUser? {
+        if (obj == null) return null
+        val u = (obj["user"] as? JsonObject) ?: obj
+        val email = u.str("email")
+        if (email.isBlank()) return null
+        val wlCount = (u["watchlist"] as? JsonArray)?.size ?: 0
+        return AuthUser(
+            id = u.str("id"),
+            name = u.str("name").ifBlank { email.substringBefore("@") },
+            email = email,
+            bio = u.str("bio"),
+            avatarBg = u.str("avatarBg").ifBlank { "#ff4d7c" },
+            watchlistCount = wlCount,
+        )
+    }
+
+    suspend fun fetchMe(): AuthUser? = withContext(Dispatchers.IO) {
+        if (activeSessionCookie.isBlank()) return@withContext null
+        val obj = getJson("/api/auth/me", emptyMap()) ?: return@withContext null
+        parseUser(obj)
+    }
+
+    suspend fun loginWithPassword(email: String, password: String): Pair<AuthUser?, String> =
+        withContext(Dispatchers.IO) {
+            val res = postJson(
+                "/api/auth/login",
+                buildJsonObject {
+                    put("action", "password")
+                    put("email", email.trim())
+                    put("password", password)
+                },
+            )
+            if (res.ok) {
+                if (res.cookie.isNotBlank()) activeSessionCookie = res.cookie
+                parseUser(res.data) to ""
+            } else null to res.error
+        }
+
+    suspend fun sendSignupOtp(name: String, email: String, password: String): Pair<String, String> =
+        withContext(Dispatchers.IO) {
+            val res = postJson(
+                "/api/auth/signup-otp",
+                buildJsonObject {
+                    put("name", name.trim())
+                    put("email", email.trim())
+                    put("password", password)
+                },
+            )
+            if (res.ok) {
+                res.data?.str("otpToken").orEmpty() to ""
+            } else "" to res.error
+        }
+
+    suspend fun verifySignupOtp(email: String, code: String, otpToken: String): Pair<AuthUser?, String> =
+        withContext(Dispatchers.IO) {
+            val res = postJson(
+                "/api/auth/verify-otp",
+                buildJsonObject {
+                    put("email", email.trim())
+                    put("code", code.trim())
+                    put("purpose", "signup")
+                    if (otpToken.isNotBlank()) put("otpToken", otpToken)
+                },
+            )
+            if (res.ok) {
+                if (res.cookie.isNotBlank()) activeSessionCookie = res.cookie
+                parseUser(res.data) to ""
+            } else null to res.error
+        }
+
+    suspend fun logout(): Unit = withContext(Dispatchers.IO) {
+        postJson("/api/auth/logout", buildJsonObject {})
+        activeSessionCookie = ""
+    }
+
+    suspend fun syncWatchlistToggle(item: MediaItem): Boolean = withContext(Dispatchers.IO) {
+        if (activeSessionCookie.isBlank()) return@withContext false
+        val res = postJson(
+            "/api/profile/watchlist",
+            buildJsonObject {
+                put("movieId", item.id)
+                putJsonObject("movie") {
+                    put("id", item.id)
+                    put("type", item.type)
+                    put("cleanTitle", item.title)
+                    put("year", item.year)
+                    put("posterUrl", item.posterUrl)
+                    put("backdropUrl", item.backdropUrl)
+                    put("rating", item.rating)
+                }
+            },
+        )
+        res.ok
     }
 
     private fun parseMedia(obj: JsonObject, fallbackType: String): MediaItem? {

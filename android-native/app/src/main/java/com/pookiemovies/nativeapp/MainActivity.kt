@@ -99,6 +99,14 @@ private fun PookieMoviesNativeApp(
     }
 
     LaunchedEffect(Unit) {
+        AppPreferences.sessionCookie(context).collect { saved ->
+            if (saved.isNotBlank()) {
+                PookieApi.activeSessionCookie = saved
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
         loadHome()
     }
 
@@ -125,6 +133,7 @@ private fun PookieMoviesNativeApp(
                 DetailScreen(
                     initialItem = detail,
                     onBack = { selectedMedia = null },
+                    onOpenMedia = { selectedMedia = it },
                 )
             } else {
                 when (activeTab) {
