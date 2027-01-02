@@ -73,6 +73,7 @@ private fun PookieMoviesNativeApp(
     onToggleTheme: () -> Unit,
 ) {
     val palette = LocalPookiePalette.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var activeTab by remember { mutableStateOf(AppTab.HOME) }
